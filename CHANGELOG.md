@@ -6,6 +6,13 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- The update entity's Install action. Starting an install (`POST /app/update/install`)
+  fails on the HolyArrs server, so the integration no longer calls it. The entity
+  stays as a read-only indicator of the installed and latest version, with the
+  release link, and no longer needs admin scope or the `users` permission.
+
 ### Changed
 
 - Rewrote the README: a header with the icon and badges, clearer install steps, a

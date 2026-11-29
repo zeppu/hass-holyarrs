@@ -280,7 +280,7 @@ def _parse_datetime(value: str) -> datetime:
 
 
 class HolyArrsClient:
-    """Client for the parts of /api/v1 this integration uses (reads, plus update install)."""
+    """Client for the parts of /api/v1 this integration uses (reads only)."""
 
     def __init__(
         self,
@@ -335,10 +335,6 @@ class HolyArrsClient:
     async def get_update(self) -> UpdateInfo:
         """The update check's saved state (needs manage_library). Never asks the feed."""
         return UpdateInfo.from_json(await self._get("/app/update"))
-
-    async def install_update(self) -> None:
-        """Install the downloaded version once idle (needs the users permission)."""
-        await self._request("POST", "/app/update/install")
 
     async def get_downloads(self, limit: int = 100) -> list[dict[str, Any]]:
         """The newest Downloads, as the Downloads screen shows them."""
