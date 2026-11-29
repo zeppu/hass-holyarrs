@@ -10,7 +10,7 @@
           "verify_ssl": "Verify SSL certificate"
         },
         "data_description": {
-          "url": "The address you open HolyArrs at, including any URL base, for example http://192.168.1.10:6262 or https://example.com/holyarrs.",
+          "url": "The address you open HolyArrs at, including any URL base, for example {example_url} or {example_url_base}.",
           "api_key": "A HolyArrs API key (starts with hak_). The read scope is enough."
         }
       },

@@ -104,6 +104,10 @@ class HolyArrsConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
+            description_placeholders={
+                "example_url": "http://192.168.1.10:6262",
+                "example_url_base": "https://example.com/holyarrs",
+            },
             errors=errors,
         )
 
