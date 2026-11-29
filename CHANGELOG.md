@@ -11,6 +11,9 @@ All notable changes to this project are recorded here. The format follows
 - Every push to a pull request publishes a pre-release that HACS can install, so
   changes can be tried in Home Assistant before merging. They are removed when
   the pull request closes.
+- Upcoming Media Card support: each upcoming sensor has a `data` attribute in the
+  card's format, showing the show name, episode number and episode name, the movie
+  title, or the artist and album. Pictures that need the API key are left out.
 
 ## [0.1.0] - 2026-11-29
 

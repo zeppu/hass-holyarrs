@@ -106,6 +106,38 @@ dates its limit allows.
 - **Queue update interval**: seconds between queue updates (10–3600, default 60).
 - **Days ahead for upcoming sensors**: the window the upcoming sensors count (1–60, default 7).
 
+## Upcoming Media Card
+
+Each upcoming sensor also has a `data` attribute in the format of the
+[Upcoming Media Card](https://github.com/custom-cards/upcoming-media-card), so
+the card can show it directly, the way it shows
+[Sonarr Upcoming Media](https://github.com/custom-components/sensor.sonarr_upcoming_media).
+The sensors appear in the card's entity picker.
+
+```yaml
+type: custom:upcoming-media-card
+entity: sensor.holyarrs_upcoming_shows
+title: Upcoming shows
+image_style: fanart
+```
+
+What each card shows by default:
+
+- **Shows**: the show's name, the episode number (`S02E03`) and the episode name.
+- **Movies**: the movie's title.
+- **Music**: the artist and the album.
+
+You can change the lines with the card's own `title_text` and `line1_text` to
+`line4_text` options. `$studio` holds the network and `$runtime` the runtime.
+
+Pictures: HolyArrs serves many posters from its own `/api/v1/artwork/` address,
+which needs the API key, so the integration leaves those out. Wide pictures
+usually come from TMDB and load fine, so `image_style: fanart` shows the most
+pictures.
+
+The card's corner flag marks entries already in your library. HolyArrs doesn't
+document which states mean that, so it is a best guess for now.
+
 ## Calendar card example
 
 ```yaml
