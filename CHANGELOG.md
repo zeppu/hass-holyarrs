@@ -6,6 +6,12 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Every push to a pull request publishes a pre-release that HACS can install, so
+  changes can be tried in Home Assistant before merging. They are removed when
+  the pull request closes.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

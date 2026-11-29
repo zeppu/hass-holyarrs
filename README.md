@@ -150,6 +150,19 @@ pytest
 `docs/openapi.json` is the HolyArrs API description the client was written
 against (HolyArrs 5.15).
 
+### Testing a pull request in Home Assistant
+
+Every push to a pull request from this repository publishes a GitHub
+pre-release of that commit, such as `v0.1.1-pr5.12`, and a comment on the pull
+request names it. To install it, open HolyArrs in HACS, choose **Redownload**
+from its menu and pick that version (turn on beta versions if it isn't listed).
+Then restart Home Assistant.
+
+The version is the next patch after the latest release, so it sorts above it.
+Each new push replaces the pull request's previous pre-release, and closing the
+pull request removes them all. Pull requests from forks get no pre-release,
+because their workflow token cannot publish releases.
+
 ## License
 
 MIT
