@@ -1,12 +1,14 @@
-# Brand icons — TODO
+# Brand icons
 
-HACS and Home Assistant show the integration's icon from the
-[home-assistant/brands](https://github.com/home-assistant/brands) repository.
-Nothing is here yet, on purpose: the HolyArrs logo belongs to the HolyArrs
-project, so only add it once you have their permission to use it.
+The integration ships its own icon in `custom_components/holyarrs/brand/`
+(`icon.png` 256×256 and `icon@2x.png` 512×512). Home Assistant 2026.3 and later
+read it from there, so no pull request to
+[home-assistant/brands](https://github.com/home-assistant/brands) is needed for
+those versions. The source is `assets/icon.svg`.
 
-When you have it, open a PR to `home-assistant/brands` adding
-`custom_integrations/holyarrs/` with:
+Older Home Assistant versions, and HACS's own listing, still look in the brands
+repository. To cover them, open a PR there adding `custom_integrations/holyarrs/`
+with:
 
 | File            | Size                          |
 | --------------- | ----------------------------- |
@@ -16,5 +18,6 @@ When you have it, open a PR to `home-assistant/brands` adding
 | `logo@2x.png`   | shortest side 256–512         |
 
 PNG, transparent background, trimmed. See the brands repo README for the
-current rules. After it merges, remove `ignore: brands` from
-`.github/workflows/validate.yml`.
+current rules. The icon uses the HolyArrs mark, which belongs to the HolyArrs
+project: check you have their permission before submitting it. After it merges,
+remove `ignore: brands` from `.github/workflows/validate.yml`.
