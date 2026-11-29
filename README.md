@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/zeppu/hass-holyarrs/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/zeppu/hass-holyarrs?display_name=tag"></a>
   <a href="https://github.com/zeppu/hass-holyarrs/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/zeppu/hass-holyarrs/tests.yml?branch=main&label=tests"></a>
-  <a href="https://github.com/hacs/integration"><img alt="HACS custom repository" src="https://img.shields.io/badge/HACS-custom-orange"></a>
+  <a href="https://www.home-assistant.io/integrations/marketplace/"><img alt="Home Assistant Marketplace custom repository" src="https://img.shields.io/badge/Marketplace-custom-orange"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/zeppu/hass-holyarrs"></a>
 </p>
 
@@ -36,25 +36,35 @@ which needs a more powerful key (see [Permissions](#permissions)).
 ## Requirements
 
 - HolyArrs 5.15 or later, reachable from Home Assistant.
-- Home Assistant 2025.1 or later, and [HACS](https://hacs.xyz) for the easy install.
+- Home Assistant 2025.1 or later. The easy install uses the
+  [Marketplace](https://www.home-assistant.io/integrations/marketplace/), built
+  into Home Assistant 2026.11 and later.
 - An API key from HolyArrs (see [Set up](#set-up)).
 
 The integration's icon shows up on Home Assistant 2026.3 and later.
 
 ## Install
 
-### With HACS (recommended)
+### With the Marketplace (recommended)
 
-HolyArrs isn't in the default HACS list yet, so add it as a custom repository.
+HolyArrs isn't in the Marketplace catalog yet, so add it as a custom repository.
+This needs Home Assistant 2026.11 or later, an admin account and a GitHub
+connection (the Marketplace asks you to sign in to GitHub the first time you add
+a custom repository).
 
-[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=zeppu&repository=hass-holyarrs&category=integration)
+1. Go to **Settings** → **Marketplace** and select **Add from link**.
+2. Enter `https://github.com/zeppu/hass-holyarrs` under **GitHub link**, then
+   select **Add**. If it asks for a **Type**, choose **Integration** and select
+   **Add** again.
+3. Open **HolyArrs** in the list and select **Install**, then **Install** again
+   in the dialog. The first time, you also need to select **I understand the
+   risks and agree**.
+4. Restart Home Assistant if a repair under **Settings** → **System** →
+   **Repairs** asks for it, then continue with [Set up](#set-up).
 
-1. Select the button above. It opens this repository in HACS on your Home
-   Assistant and offers to add it. Or do it by hand: in HACS, open the menu ⋮ →
-   **Custom repositories**, add `https://github.com/zeppu/hass-holyarrs` with the
-   type **Integration**.
-2. Find **HolyArrs** in HACS and select **Download**.
-3. **Restart Home Assistant** (Settings → System → Restart).
+On Home Assistant older than 2026.11, use [HACS](https://hacs.xyz) instead: add
+the same URL as a custom repository of type **Integration** and download
+**HolyArrs**. HACS installs are carried over to the Marketplace when you update.
 
 ### Manually
 
@@ -258,32 +268,6 @@ actions:
 
 Found a bug? [Open an issue](https://github.com/zeppu/hass-holyarrs/issues) and
 attach the diagnostics file.
-
-## Development
-
-```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -r requirements_test.txt
-ruff check .
-pytest
-```
-
-`docs/openapi.json` is the HolyArrs API description the client was written
-against (HolyArrs 5.15). The icon's source is `assets/icon.svg`. Changes go in
-through a pull request with an entry in `CHANGELOG.md`.
-
-### Testing a pull request in Home Assistant
-
-Every push to a pull request from this repository publishes a GitHub
-pre-release of that commit, such as `v0.2.1-pr5.12`, and a comment on the pull
-request names it. To install it, open HolyArrs in HACS, choose **Redownload**
-from its menu and pick that version (turn on beta versions if it isn't listed).
-Then restart Home Assistant.
-
-The version is the next patch after the latest release, so it sorts above it.
-Each new push replaces the pull request's previous pre-release, and closing the
-pull request removes them all. Pull requests from forks get no pre-release,
-because their workflow token cannot publish releases.
 
 ## License
 

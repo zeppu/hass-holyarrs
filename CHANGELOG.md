@@ -10,8 +10,10 @@ All notable changes to this project are recorded here. The format follows
 
 - Rewrote the README: a header with the icon and badges, clearer install steps, a
   requirements section, a table of the API permission each feature needs, and
-  corrected notes on card pictures. The brands notes now say the icon ships in
-  the integration.
+  corrected notes on card pictures. Removed `brands/README.md`, since the icon
+  ships in the integration. Install steps now use the Home Assistant Marketplace (HACS
+  became the Marketplace in 2026.11), with a short HACS note for older versions,
+  and the Development section is gone.
 
 ## [0.2.0] - 2026-11-29
 
