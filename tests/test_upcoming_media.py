@@ -41,8 +41,8 @@ async def test_shows_card_data(
         "genres": "",
         "rating": "",
         "flag": False,
-        # The HolyArrs-only poster needs the API key, so it is left out.
-        "poster": "",
+        # The HolyArrs-only poster needs the API key, so the backdrop stands in.
+        "poster": "https://image.tmdb.org/t/p/w780/orbit.jpg",
         "fanart": "https://image.tmdb.org/t/p/w1280/orbit.jpg",
     }
     # An episode without an air time gets its air day.

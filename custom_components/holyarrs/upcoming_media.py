@@ -6,6 +6,7 @@ card's default layout and whose other items are the entries to show.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from .api import CalendarItem, RecentItem
@@ -76,8 +77,7 @@ def _card_item(item: CalendarItem) -> dict[str, Any]:
         "genres": "",
         "rating": "",
         "flag": item.state in HAVE_STATES,
-        "poster": _public(item.poster),
-        "fanart": _public(item.backdrop),
+        **_pictures(item.poster, item.backdrop),
     }
 
 
@@ -85,6 +85,24 @@ def _episode_code(item: CalendarItem) -> str:
     if item.season is None or item.episode is None:
         return ""
     return f"S{item.season:02d}E{item.episode:02d}"
+
+
+def _pictures(poster: str | None, backdrop: str | None) -> dict[str, str]:
+    """The card's `poster` and `fanart`.
+
+    HolyArrs gives most posters as its own /api/v1/artwork links, which need the
+    API key, so a browser cannot load them. The card's default poster view does
+    not fall back to fanart, so the backdrop stands in for a missing poster, at
+    TMDB's smaller backdrop size (the poster frame is narrow).
+    """
+    fanart = _public(backdrop)
+    return {
+        "poster": _public(poster) or _TMDB_W1280.sub("/w780/", fanart, count=1),
+        "fanart": fanart,
+    }
+
+
+_TMDB_W1280 = re.compile(r"(?<=^https://image\.tmdb\.org/t/p)/w1280/")
 
 
 def _public(url: str | None) -> str:
@@ -120,6 +138,5 @@ def _recent_item(item: RecentItem) -> dict[str, Any]:
         "genres": "",
         "rating": "",
         "flag": True,
-        "poster": _public(item.poster),
-        "fanart": _public(item.backdrop),
+        **_pictures(item.poster, item.backdrop),
     }

@@ -144,6 +144,21 @@ class ArrivedItem:
             backdrop=data.get("backdrop") or None,
         )
 
+    @classmethod
+    def from_title(cls, data: dict[str, Any], at: datetime) -> ArrivedItem:
+        """Build a card from a /titles/{id} body, for a title not in the arrived row."""
+        artwork = data.get("artwork") or []
+        return cls(
+            kind=data.get("kind", ""),
+            title_id=data["id"],
+            name=data.get("name", ""),
+            year=data.get("year"),
+            season=None,
+            at=at,
+            poster=artwork[0] if artwork and isinstance(artwork[0], str) else None,
+            backdrop=data.get("backdrop") or None,
+        )
+
 
 _EPISODE = re.compile(r"^(S\d+E\d+(?:-E\d+)?)(?:, (\d+) episodes)?\s*(.*)$")
 
@@ -297,6 +312,10 @@ class HolyArrsClient:
             except (KeyError, TypeError, ValueError):
                 continue  # skip a card without a readable time
         return sorted(items, key=lambda item: item.at, reverse=True)
+
+    async def get_title(self, title_id: int) -> dict[str, Any]:
+        """One title's details (GET /titles/{id})."""
+        return await self._get(f"/titles/{title_id}")
 
 
 async def _error_message(resp: aiohttp.ClientResponse) -> str:
