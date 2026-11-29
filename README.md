@@ -21,6 +21,7 @@ All entities sit on one device per HolyArrs server.
 | `sensor.holyarrs_recently_added_shows` | Shows with new episode files in the last *N* days (7 by default), newest first, one per show: its newest episode, and how many more came in (`more`). |
 | `sensor.holyarrs_recently_added_movies` | Movies added in the last *N* days. |
 | `sensor.holyarrs_recently_added_music` | Artists or albums added in the last *N* days. |
+| `sensor.holyarrs_needs_decision` | Number of titles waiting for you to decide (every release tried, a conflict, and so on). Each one is listed in the `items` attribute with its title, kind, episode, year, reason and time. Read only; needs the `manage_library` permission, otherwise the sensor is not created. Updates every 5 minutes. |
 | `calendar.holyarrs_shows` | Episodes, at their air time when HolyArrs knows it, otherwise all day. |
 | `calendar.holyarrs_movies` | Cinema, digital and physical dates, all day. |
 | `calendar.holyarrs_music` | Album releases, all day. |

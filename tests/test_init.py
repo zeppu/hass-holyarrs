@@ -42,6 +42,7 @@ async def test_setup_and_unload(
         "calendar.holyarrs_movies",
         "calendar.holyarrs_music",
         "calendar.holyarrs_shows",
+        "sensor.holyarrs_needs_decision",
         "sensor.holyarrs_queue",
         "sensor.holyarrs_recently_added_movies",
         "sensor.holyarrs_recently_added_music",

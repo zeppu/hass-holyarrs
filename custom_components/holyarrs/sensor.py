@@ -8,7 +8,7 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .api import CalendarItem, RecentItem
+from .api import CalendarItem, DecisionItem, RecentItem
 from .const import (
     ARRIVED_KINDS,
     MEDIA_MOVIES,
@@ -19,6 +19,7 @@ from .const import (
 )
 from .coordinator import (
     HolyArrsConfigEntry,
+    NeedsDecisionCoordinator,
     QueueCoordinator,
     RecentCoordinator,
     UpcomingCoordinator,
@@ -42,7 +43,59 @@ async def async_setup_entry(
         if media in data.media:
             entities.append(HolyArrsUpcomingSensor(data.upcoming, entry, media))
             entities.append(HolyArrsRecentSensor(data.recent, entry, media))
+    if data.decisions is not None:
+        entities.append(HolyArrsNeedsDecisionSensor(data.decisions, entry))
     async_add_entities(entities)
+
+
+WHY_TEXT = {
+    "ran_out": "ran out of releases",
+    "conflict": "conflict",
+    "not_replaced": "not replaced",
+    "not_sent": "not sent",
+}
+
+
+class HolyArrsNeedsDecisionSensor(HolyArrsEntity[NeedsDecisionCoordinator], SensorEntity):
+    """Titles waiting for a person to decide (read only)."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "titles"
+    _unrecorded_attributes = frozenset({"items"})
+
+    def __init__(self, coordinator: NeedsDecisionCoordinator, entry: HolyArrsConfigEntry) -> None:
+        """Set up the needs decision sensor."""
+        super().__init__(coordinator, entry, "needs_decision")
+
+    @property
+    def native_value(self) -> int | None:
+        """Number of items needing a decision (None if the server stops offering it)."""
+        data = self.coordinator.data
+        return data.count if data else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Each item with the reason in plain words."""
+        data = self.coordinator.data
+        return {"items": [_describe_decision(item) for item in data.items] if data else []}
+
+
+def _describe_decision(item: DecisionItem) -> dict[str, Any]:
+    """A short, readable form of one item that needs a decision."""
+    described: dict[str, Any] = {"title": item.title, "kind": item.kind}
+    if item.kind == "show":
+        described["episode"] = item.episode
+    if item.kind == "artist":
+        described["album"] = item.album
+    described.update(
+        {
+            "year": item.year,
+            "why": WHY_TEXT.get(item.why, item.why),
+            "reason": item.reason,
+            "since": item.since.isoformat(),
+        }
+    )
+    return described
 
 
 class HolyArrsQueueSensor(HolyArrsEntity[QueueCoordinator], SensorEntity):

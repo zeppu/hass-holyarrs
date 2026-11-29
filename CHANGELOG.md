@@ -8,6 +8,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Needs decision sensor (`sensor.holyarrs_needs_decision`): the number of titles
+  waiting for a decision in HolyArrs (movies, shows and artists), with each one
+  in the `items` attribute (title, kind, episode, year, why, reason, since).
+  Read only. It needs the `manage_library` permission and is left out when the
+  server refuses it or the part is switched off.
 - An update entity (`update.holyarrs_server_update`) showing the installed and
   latest HolyArrs version and the release link, with an Install action. It reads
   the saved state every 15 minutes and never triggers a check. Reading needs the

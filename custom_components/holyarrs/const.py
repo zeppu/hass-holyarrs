@@ -29,6 +29,8 @@ UPCOMING_INTERVAL: Final = timedelta(minutes=15)
 RECENT_INTERVAL: Final = timedelta(minutes=15)
 UPDATE_INTERVAL: Final = timedelta(minutes=15)
 
+DECISION_INTERVAL: Final = timedelta(minutes=5)
+
 # In count mode the upcoming sensors look this far ahead for their items.
 UPCOMING_COUNT_WINDOW_DAYS: Final = 60
 # HolyArrs keeps 14 days of arrived titles on its Home screen.

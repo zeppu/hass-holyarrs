@@ -55,6 +55,8 @@ def mock_api(
     off_media: tuple[str, ...] = (),
     refused_media: tuple[str, ...] = (),
     downloads: dict[str, Any] | None = None,
+    needs_decision: dict[str, Any] | None = None,
+    needs_decision_status: int = 200,
 ) -> None:
     """Answer every route the integration calls.
 
@@ -105,6 +107,17 @@ def mock_api(
         json=downloads if downloads is not None else load_fixture("downloads.json"),
     )
     aioclient_mock.get(f"{API}/home", json=load_fixture("home.json"))
+    if needs_decision_status == 200:
+        aioclient_mock.get(
+            f"{API}/needs-decision",
+            json=needs_decision
+            if needs_decision is not None
+            else load_fixture("needs_decision.json"),
+        )
+    else:
+        aioclient_mock.get(
+            f"{API}/needs-decision", status=needs_decision_status, json={"error": "refused"}
+        )
     if events_status == 200:
         aioclient_mock.get(f"{API}/events", json=load_fixture("events.json"))
     else:

@@ -43,6 +43,10 @@ async def async_get_config_entry_diagnostics(
             "limit": data.recent.limit,
             "events": len(data.recent.data.events) if data.recent.data else 0,
         },
+        "needs_decision": {
+            "available": data.decisions is not None,
+            "count": data.decisions.data.count if data.decisions and data.decisions.data else 0,
+        },
         "update": {
             "enabled": data.update is not None,
             "last_update_success": data.update.last_update_success if data.update else None,
