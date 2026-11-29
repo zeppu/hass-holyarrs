@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from typing import Any
 
@@ -12,7 +12,16 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import ArrivedItem, CalendarItem, HolyArrsAuthError, HolyArrsClient, HolyArrsError
+from .api import (
+    ArrivedItem,
+    CalendarItem,
+    HolyArrsAuthError,
+    HolyArrsClient,
+    HolyArrsError,
+    HolyArrsForbiddenError,
+    ImportEvent,
+    RecentItem,
+)
 from .const import (
     ACTIVE_PHASES,
     CONF_QUEUE_INTERVAL,
@@ -135,8 +144,16 @@ class UpcomingCoordinator(HolyArrsCoordinator[list[CalendarItem]]):
         return items[: self.count] if self.limit == LIMIT_COUNT else items
 
 
-class RecentCoordinator(HolyArrsCoordinator[list[ArrivedItem]]):
-    """Titles with a new file, newest first, from the Home screen's arrived row."""
+@dataclass
+class RecentData:
+    """Import events, and the Home screen cards that carry names and pictures."""
+
+    events: list[ImportEvent]
+    cards: dict[int, ArrivedItem]
+
+
+class RecentCoordinator(HolyArrsCoordinator[RecentData]):
+    """Titles with new files, from import events joined with the Home arrived row."""
 
     def __init__(
         self, hass: HomeAssistant, entry: HolyArrsConfigEntry, client: HolyArrsClient
@@ -148,13 +165,49 @@ class RecentCoordinator(HolyArrsCoordinator[list[ArrivedItem]]):
         self.days: int = options.get(CONF_RECENT_DAYS, DEFAULT_RECENT_DAYS)
         self.count: int = options.get(CONF_RECENT_COUNT, DEFAULT_COUNT)
 
-    async def _fetch(self) -> list[ArrivedItem]:
-        return await self.client.get_arrived()
+    async def _fetch(self) -> RecentData:
+        arrived = await self.client.get_arrived()
+        cards = {card.title_id: card for card in arrived if card.title_id is not None}
+        try:
+            events = await self.client.get_import_events()
+        except HolyArrsForbiddenError:
+            # The key may lack manage_library: fall back to one event per arrived title.
+            LOGGER.warning(
+                "The API key cannot read events (manage_library); "
+                "recently added shows will not name episodes"
+            )
+            events = [
+                ImportEvent(card.title_id, card.name, "", "", 1, card.at) for card in cards.values()
+            ]
+        return RecentData(events, cards)
 
-    def limited(self, kinds: frozenset[str]) -> list[ArrivedItem]:
-        """The items of these kinds within the last days, or the newest count."""
-        items = [item for item in self.data if item.kind in kinds]
-        if self.limit == LIMIT_COUNT:
-            return items[: self.count]
-        since = dt_util.utcnow() - timedelta(days=self.days)
-        return [item for item in items if item.at >= since]
+    def limited(self, kinds: frozenset[str]) -> list[RecentItem]:
+        """One entry per title, newest first: within the last days, or the newest count."""
+        events = self.data.events
+        if self.limit == LIMIT_DAYS:
+            since = dt_util.utcnow() - timedelta(days=self.days)
+            events = [event for event in events if event.at >= since]
+        items: dict[int, RecentItem] = {}
+        for event in sorted(events, key=lambda event: event.at, reverse=True):
+            card = self.data.cards.get(event.title_id)
+            kind = card.kind if card else ("show" if event.code else "movie")
+            if kind not in kinds:
+                continue
+            if (item := items.get(event.title_id)) is not None:
+                # An older import of a title already listed: count its episodes.
+                items[event.title_id] = replace(item, more=item.more + event.episodes)
+                continue
+            items[event.title_id] = RecentItem(
+                kind=kind,
+                title_id=event.title_id,
+                name=card.name if card and card.name else event.name,
+                code=event.code,
+                episode_name=event.episode_name,
+                more=0,
+                at=event.at,
+                year=card.year if card else None,
+                poster=card.poster if card else None,
+                backdrop=card.backdrop if card else None,
+            )
+        result = list(items.values())
+        return result[: self.count] if self.limit == LIMIT_COUNT else result

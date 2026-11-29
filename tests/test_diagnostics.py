@@ -40,4 +40,4 @@ async def test_diagnostics(
         "album": 1,
     }
     assert diag["recent"]["limit"] == "days"
-    assert diag["recent"]["kinds"] == {"movie": 2, "artist": 1, "show": 3}
+    assert diag["recent"]["events"] == 7

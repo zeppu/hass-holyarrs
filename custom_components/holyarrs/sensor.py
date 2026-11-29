@@ -8,7 +8,7 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .api import CalendarItem
+from .api import CalendarItem, RecentItem
 from .const import (
     ARRIVED_KINDS,
     MEDIA_MOVIES,
@@ -141,17 +141,22 @@ class HolyArrsRecentSensor(HolyArrsEntity[RecentCoordinator], SensorEntity):
         """Each recently added title, and Upcoming Media Card data."""
         items = self.coordinator.limited(self._kinds)
         return {
-            "items": [
-                {
-                    "title": item.name,
-                    "year": item.year,
-                    "season": item.season,
-                    "added": item.at.isoformat(),
-                }
-                for item in items
-            ],
+            "items": [_describe_recent(item) for item in items],
             "data": recent_card_data(self._media, items),
         }
+
+
+def _describe_recent(item: RecentItem) -> dict[str, Any]:
+    """A short, readable form of one recently added title, like `_describe`."""
+    if item.kind == "show":
+        return {
+            "show": item.name,
+            "episode": item.code,
+            "title": item.episode_name,
+            "added": item.at.isoformat(),
+            "more": item.more,
+        }
+    return {"title": item.name, "year": item.year, "added": item.at.isoformat()}
 
 
 def _describe(item: CalendarItem) -> dict[str, Any]:

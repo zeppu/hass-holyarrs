@@ -49,6 +49,7 @@ def mock_api(
     *,
     me_status: int = 200,
     about_status: int = 200,
+    events_status: int = 200,
     off_media: tuple[str, ...] = (),
     refused_media: tuple[str, ...] = (),
     downloads: dict[str, Any] | None = None,
@@ -94,6 +95,10 @@ def mock_api(
         json=downloads if downloads is not None else load_fixture("downloads.json"),
     )
     aioclient_mock.get(f"{API}/home", json=load_fixture("home.json"))
+    if events_status == 200:
+        aioclient_mock.get(f"{API}/events", json=load_fixture("events.json"))
+    else:
+        aioclient_mock.get(f"{API}/events", status=events_status, json={"error": "forbidden"})
 
 
 async def setup_integration(hass: HomeAssistant, entry: MockConfigEntry) -> None:

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .api import ArrivedItem, CalendarItem
+from .api import CalendarItem, RecentItem
 from .const import MEDIA_MOVIES, MEDIA_MUSIC, MEDIA_SHOWS
 
 EMPTY = "$empty"
@@ -94,28 +94,29 @@ def _public(url: str | None) -> str:
     return ""
 
 
-# Recently added cards hold one title each; for a show, the season that is new.
+# Recently added cards hold one title each. A show shows its newest episode, and
+# a third line with how many more came in ("+3 more").
 RECENT_DEFAULTS: dict[str, dict[str, str]] = {
-    MEDIA_SHOWS: {**DEFAULTS[MEDIA_SHOWS], "line2_default": EMPTY},
+    MEDIA_SHOWS: {**DEFAULTS[MEDIA_SHOWS], "line3_default": "$studio"},
     MEDIA_MOVIES: DEFAULTS[MEDIA_MOVIES],
     MEDIA_MUSIC: {**DEFAULTS[MEDIA_MUSIC], "line1_default": EMPTY},
 }
 
 
-def recent_card_data(media: str, items: list[ArrivedItem]) -> list[dict[str, Any]]:
+def recent_card_data(media: str, items: list[RecentItem]) -> list[dict[str, Any]]:
     """The card's `data` list for recently added titles of one media type."""
     return [RECENT_DEFAULTS[media], *(_recent_item(item) for item in items)]
 
 
-def _recent_item(item: ArrivedItem) -> dict[str, Any]:
+def _recent_item(item: RecentItem) -> dict[str, Any]:
     return {
         "airdate": item.at.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "title": item.name,
-        "episode": "",
-        "number": f"Season {item.season}" if item.season else "",
+        "episode": item.episode_name,
+        "number": item.code,
         "release": "",
         "runtime": "",
-        "studio": "",
+        "studio": f"+{item.more} more" if item.more else "",
         "genres": "",
         "rating": "",
         "flag": True,

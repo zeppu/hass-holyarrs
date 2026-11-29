@@ -145,6 +145,57 @@ class ArrivedItem:
         )
 
 
+_EPISODE = re.compile(r"^(S\d+E\d+(?:-E\d+)?)(?:, (\d+) episodes)?\s*(.*)$")
+
+
+@dataclass(frozen=True, slots=True)
+class ImportEvent:
+    """One `import_done` Event: a movie, album or some episodes placed in the Library."""
+
+    title_id: int
+    name: str
+    code: str  # "S03E02", or "S01E01-E24" for a season pack; "" for a movie
+    episode_name: str
+    episodes: int  # episodes in this Event; 1 for a movie
+    at: datetime
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> ImportEvent:
+        """Build an event from its JSON.
+
+        A show Event names its episodes in `episode`: "S01E02 The Mill" or
+        "S01E01-E03, 3 episodes".
+        """
+        code, count, episode_name = "", 1, ""
+        if match := _EPISODE.match(data.get("episode") or ""):
+            code, found, episode_name = match.groups()
+            count = int(found) if found else 1
+        return cls(
+            title_id=int(data["TitleID"]),
+            name=data.get("title_name") or "",
+            code=code,
+            episode_name=episode_name,
+            episodes=count,
+            at=_parse_datetime(data["At"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class RecentItem:
+    """A title with new files: its newest import, and how many more came with it."""
+
+    kind: str  # "movie", "show", "artist" or "album"
+    title_id: int
+    name: str
+    code: str
+    episode_name: str
+    more: int  # further episodes of the title imported in the same window
+    at: datetime
+    year: int | None
+    poster: str | None
+    backdrop: str | None
+
+
 def _parse_datetime(value: str) -> datetime:
     """Parse an RFC 3339 date-time (or a bare date) as UTC-aware."""
     if len(value) == 10:
@@ -224,6 +275,17 @@ class HolyArrsClient:
             except (KeyError, TypeError, ValueError):
                 continue  # skip an entry without a readable date
         return items
+
+    async def get_import_events(self, limit: int = 500) -> list[ImportEvent]:
+        """The newest `import_done` Events (needs the manage_library permission)."""
+        data = await self._get("/events", {"kind": "import_done", "limit": limit})
+        events: list[ImportEvent] = []
+        for entry in data.get("events") or []:
+            try:
+                events.append(ImportEvent.from_json(entry))
+            except (KeyError, TypeError, ValueError):
+                continue  # skip an event without a title or readable time
+        return sorted(events, key=lambda event: event.at, reverse=True)
 
     async def get_arrived(self) -> list[ArrivedItem]:
         """Titles with a new file in the last 14 days, newest first (Home's arrived row)."""

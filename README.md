@@ -17,9 +17,9 @@ All entities sit on one device per HolyArrs server.
 | `sensor.holyarrs_upcoming_shows` | Episodes airing in the next *N* days (7 by default). |
 | `sensor.holyarrs_upcoming_movies` | Digital and physical release dates in the next *N* days. Cinema dates are left out. |
 | `sensor.holyarrs_upcoming_music` | Albums released in the next *N* days. |
-| `sensor.holyarrs_recently_added_shows` | Shows with a new episode file in the last *N* days (7 by default), newest first, one per show with the new season. |
+| `sensor.holyarrs_recently_added_shows` | Shows with new episode files in the last *N* days (7 by default), newest first, one per show: its newest episode, and how many more came in (`more`). |
 | `sensor.holyarrs_recently_added_movies` | Movies added in the last *N* days. |
-| `sensor.holyarrs_recently_added_music` | Artists with a new album in the last *N* days. |
+| `sensor.holyarrs_recently_added_music` | Artists or albums added in the last *N* days. |
 | `calendar.holyarrs_shows` | Episodes, at their air time when HolyArrs knows it, otherwise all day. |
 | `calendar.holyarrs_movies` | Cinema, digital and physical dates, all day. |
 | `calendar.holyarrs_music` | Album releases, all day. |
@@ -27,8 +27,10 @@ All entities sit on one device per HolyArrs server.
 Both the upcoming and the recently added sensors can instead show a fixed
 number of items (see [Options](#options)).
 
-Recently added comes from the arrived row of HolyArrs' Home screen, which
-keeps the last 14 days. It needs no extra permission.
+Recently added comes from HolyArrs' import events (the newest 500), with names
+and pictures from the arrived row of the Home screen. Reading events needs the
+`manage_library` permission on the API key. Without it, the sensors fall back to
+the arrived row alone (the last 14 days, without episode numbers).
 
 When a part of HolyArrs is switched off (Music, for example), its sensors and
 calendar are not created. Turn the part on and reload the integration to get
@@ -117,8 +119,7 @@ dates its limit allows.
 - **Upcoming**: limit the upcoming sensors by **days** ahead (1–60, default 7) or
   by **number of items** (1–100, default 10: the next items within 60 days).
 - **Recently added**: limit the recently added sensors by **days** back (1–14,
-  default 7) or by **number of titles** (1–100, default 10: the newest within the
-  14 days HolyArrs keeps).
+  default 7) or by **number of titles** (1–100, default 10: the newest imports).
 
 Each page's setting applies to all three media types.
 
@@ -143,11 +144,12 @@ What each card shows by default:
 - **Movies**: the movie's title.
 - **Music**: the artist and the album.
 
-For recently added titles HolyArrs gives one card per title, without episodes:
+Recently added cards hold one title each:
 
-- **Shows**: the show's name and the new season (`Season 3`).
+- **Shows**: the show's name, the newest episode number and name, and `+N more`
+  when more episodes of the show came in. A season pack shows as `S01E01-E24`.
 - **Movies**: the movie's title.
-- **Music**: the artist.
+- **Music**: the artist or album.
 
 Recently added entries always carry the corner flag, since they are in your
 library.

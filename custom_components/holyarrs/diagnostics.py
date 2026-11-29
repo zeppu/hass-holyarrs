@@ -41,6 +41,6 @@ async def async_get_config_entry_diagnostics(
         "recent": {
             "last_update_success": data.recent.last_update_success,
             "limit": data.recent.limit,
-            "kinds": dict(Counter(item.kind for item in data.recent.data or [])),
+            "events": len(data.recent.data.events) if data.recent.data else 0,
         },
     }

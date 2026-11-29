@@ -33,26 +33,49 @@ async def test_recent_sensors_by_days(
     shows = hass.states.get("sensor.holyarrs_recently_added_shows")
     assert shows.state == "2"
     assert shows.attributes["unit_of_measurement"] == "shows"
+    # Like upcoming: show, episode, episode name; one entry per show with the
+    # episodes of its older imports counted in "more".
     assert shows.attributes["items"] == [
         {
-            "title": "Orbit Station",
-            "year": 2024,
-            "season": 2,
-            "added": "2026-11-30T08:00:00.123000+00:00",
+            "show": "Orbit Station",
+            "episode": "S02E03",
+            "title": "Docking",
+            "added": "2026-11-30T08:00:00.123456+00:00",
+            "more": 2,
         },
-        {"title": "Quiet Hollow", "year": 2026, "season": 1, "added": "2026-11-27T10:00:00+00:00"},
+        {
+            "show": "Quiet Hollow",
+            "episode": "S01E01-E08",
+            "title": "",
+            "added": "2026-11-27T10:00:00+00:00",
+            "more": 0,
+        },
     ]
 
     movies = hass.states.get("sensor.holyarrs_recently_added_movies")
-    # Lantern Road arrived 11 days ago; the card without a time is skipped.
+    # Lantern Road was imported 11 days ago; the event without a title is skipped.
     assert movies.state == "1"
-    assert movies.attributes["items"][0]["title"] == "Glass Harbor"
-    # Nine fraction digits are read.
-    assert movies.attributes["items"][0]["added"] == "2026-11-30T09:02:03.766978+00:00"
+    assert movies.attributes["items"] == [
+        {"title": "Glass Harbor", "year": 2026, "added": "2026-11-30T09:02:03.766978+00:00"}
+    ]
 
     music = hass.states.get("sensor.holyarrs_recently_added_music")
     assert music.state == "1"
     assert music.attributes["items"][0]["title"] == "The Example Band"
+
+
+async def test_recent_without_events_permission(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A key that cannot read events still lists the arrived titles, without episodes."""
+    mock_api(aioclient_mock, events_status=403)
+    await setup_integration(hass, mock_config_entry)
+
+    shows = hass.states.get("sensor.holyarrs_recently_added_shows")
+    assert [i["show"] for i in shows.attributes["items"]] == ["Orbit Station", "Quiet Hollow"]
+    assert shows.attributes["items"][0]["episode"] == ""
 
 
 async def test_recent_card_data(
@@ -60,22 +83,23 @@ async def test_recent_card_data(
     aioclient_mock: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
 ) -> None:
-    """Shows: name and the new season; all flagged; key-only posters left out."""
+    """Shows: name, episode number and name, +N more; key-only posters left out."""
     mock_api(aioclient_mock)
     await setup_integration(hass, mock_config_entry)
 
     data = hass.states.get("sensor.holyarrs_recently_added_shows").attributes["data"]
     assert data[0]["title_default"] == "$title"
     assert data[0]["line1_default"] == "$number"
-    assert data[0]["line2_default"] == "$empty"
+    assert data[0]["line2_default"] == "$episode"
+    assert data[0]["line3_default"] == "$studio"
     assert data[1] == {
         "airdate": "2026-11-30T08:00:00Z",
         "title": "Orbit Station",
-        "episode": "",
-        "number": "Season 2",
+        "episode": "Docking",
+        "number": "S02E03",
         "release": "",
         "runtime": "",
-        "studio": "",
+        "studio": "+2 more",
         "genres": "",
         "rating": "",
         "flag": True,
@@ -102,7 +126,7 @@ async def test_recent_by_count(
 
     shows = hass.states.get("sensor.holyarrs_recently_added_shows")
     assert shows.state == "3"
-    assert [i["title"] for i in shows.attributes["items"]] == [
+    assert [i["show"] for i in shows.attributes["items"]] == [
         "Orbit Station",
         "Quiet Hollow",
         "Far Away",

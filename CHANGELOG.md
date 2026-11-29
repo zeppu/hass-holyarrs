@@ -8,8 +8,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
-- Recently added shows, movies and music sensors, from HolyArrs' Home screen
-  (last 14 days, one entry per title), with Upcoming Media Card data.
+- Recently added shows, movies and music sensors, from HolyArrs' import events
+  with names and pictures from the Home screen's arrived row. Shows look like
+  upcoming ones (show, episode, episode name, added time), one entry per show
+  with `more` for the other episodes. Without the `manage_library` permission they
+  fall back to the arrived row. Includes Upcoming Media Card data.
 - Options are now a menu with Queue, Upcoming and Recently added pages. The
   upcoming and recently added sensors can be limited by days or by number of items.
 
