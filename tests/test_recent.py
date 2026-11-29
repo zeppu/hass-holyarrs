@@ -16,7 +16,7 @@ from custom_components.holyarrs.const import (
     DOMAIN,
 )
 
-from .conftest import API_KEY, FROZEN_TIME, URL, mock_api, setup_integration
+from .conftest import API, API_KEY, FROZEN_TIME, URL, load_fixture, mock_api, setup_integration
 
 pytestmark = pytest.mark.freeze_time(FROZEN_TIME)
 
@@ -108,11 +108,70 @@ async def test_recent_card_data(
     }
 
     movies = hass.states.get("sensor.holyarrs_recently_added_movies").attributes["data"]
-    assert movies[1]["poster"] == ""
+    # The key-only poster is replaced by the backdrop at a smaller size.
+    assert movies[1]["poster"] == "https://image.tmdb.org/t/p/w780/glass.jpg"
+    assert movies[1]["fanart"] == "https://image.tmdb.org/t/p/w1280/glass.jpg"
     assert movies[1]["number"] == ""
 
     music = hass.states.get("sensor.holyarrs_recently_added_music").attributes["data"]
     assert music[0]["line1_default"] == "$empty"
+
+
+async def test_recent_title_not_in_arrived(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A title missing from the arrived row is looked up once for its kind and pictures."""
+    events = load_fixture("events.json")
+    events["events"][:0] = [
+        {  # an album, which the code-less guess would call a movie
+            "At": "2026-11-30T10:00:00Z",
+            "Kind": "import_done",
+            "TitleID": 40,
+            "title_name": "Second Band",
+        },
+        {"At": "2026-11-30T09:30:00Z", "Kind": "import_done", "TitleID": 41, "title_name": "Gone"},
+        {  # outside the 7 days: not looked up
+            "At": "2026-11-01T10:00:00Z",
+            "Kind": "import_done",
+            "TitleID": 42,
+            "title_name": "Old",
+        },
+    ]
+    aioclient_mock.get(f"{API}/events", json=events)
+    aioclient_mock.get(
+        f"{API}/titles/40",
+        json={
+            "id": 40,
+            "kind": "artist",
+            "name": "Second Band",
+            "artwork": ["/api/v1/artwork/feedface.jpg"],
+            "backdrop": "https://image.tmdb.org/t/p/w1280/band.jpg",
+        },
+    )
+    aioclient_mock.get(f"{API}/titles/41", status=404, json={"error": "not found"})
+    mock_api(aioclient_mock)
+    await setup_integration(hass, mock_config_entry)
+
+    music = hass.states.get("sensor.holyarrs_recently_added_music").attributes["data"]
+    assert music[1]["title"] == "Second Band"
+    assert music[1]["poster"] == "https://image.tmdb.org/t/p/w780/band.jpg"
+    assert music[1]["fanart"] == "https://image.tmdb.org/t/p/w1280/band.jpg"
+
+    # A title that cannot be looked up keeps the guess and has no pictures.
+    movies = hass.states.get("sensor.holyarrs_recently_added_movies").attributes["data"]
+    assert movies[1]["title"] == "Gone"
+    assert movies[1]["poster"] == movies[1]["fanart"] == ""
+
+    lookups = [c[1].path for c in aioclient_mock.mock_calls if "/titles/" in c[1].path]
+    assert sorted(lookups) == ["/api/v1/titles/40", "/api/v1/titles/41"]
+
+    # The next refresh uses the cached lookups.
+    coordinator = mock_config_entry.runtime_data.recent
+    await coordinator.async_refresh()
+    again = [c[1].path for c in aioclient_mock.mock_calls if "/titles/" in c[1].path]
+    assert len(again) == 2
 
 
 async def test_recent_by_count(

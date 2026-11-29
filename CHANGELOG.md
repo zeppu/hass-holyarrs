@@ -13,6 +13,9 @@ All notable changes to this project are recorded here. The format follows
   the saved state every 15 minutes and never triggers a check. Reading needs the
   `manage_library` permission (without it the entity is not created); Install
   needs an admin-scope key with the `users` permission.
+- A HolyArrs icon, shipped in the integration's `brand/` folder (Home Assistant
+  2026.3 and later) so it shows in Home Assistant without the brands repository.
+  The source SVG is in `assets/icon.svg`.
 - Recently added shows, movies and music sensors, from HolyArrs' import events
   with names and pictures from the Home screen's arrived row. Shows look like
   upcoming ones (show, episode, episode name, added time), one entry per show
@@ -27,6 +30,15 @@ All notable changes to this project are recorded here. The format follows
 - Upcoming Media Card support: each upcoming sensor has a `data` attribute in the
   card's format, showing the show name, episode number and episode name, the movie
   title, or the artist and album. Pictures that need the API key are left out.
+
+### Fixed
+
+- Upcoming Media Card entries showed no poster: HolyArrs gives posters only as
+  key-protected `/api/v1/artwork` links, and the card's poster view has no
+  fallback. The title's TMDB backdrop (at w780) now stands in for the poster.
+- Recently added titles missing from the Home screen's arrived row had no
+  pictures and a guessed kind (an album could show up as a movie). They are now
+  looked up once with `/titles/{id}`.
 
 ## [0.1.0] - 2026-11-29
 
