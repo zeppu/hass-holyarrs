@@ -99,6 +99,9 @@
       "shows": { "name": "Shows" },
       "movies": { "name": "Movies" },
       "music": { "name": "Music" }
+    },
+    "update": {
+      "server": { "name": "Server update" }
     }
   }
 }

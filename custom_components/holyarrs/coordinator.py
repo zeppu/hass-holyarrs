@@ -22,6 +22,7 @@ from .api import (
     HolyArrsNotFoundError,
     ImportEvent,
     RecentItem,
+    UpdateInfo,
 )
 from .const import (
     ACTIVE_PHASES,
@@ -43,6 +44,7 @@ from .const import (
     RECENT_INTERVAL,
     UPCOMING_COUNT_WINDOW_DAYS,
     UPCOMING_INTERVAL,
+    UPDATE_INTERVAL,
 )
 
 
@@ -56,6 +58,8 @@ class HolyArrsData:
     recent: RecentCoordinator
     media: frozenset[str]
     version: str | None
+    # None when the key cannot read the update state (needs manage_library).
+    update: UpdateCoordinator | None = None
 
 
 type HolyArrsConfigEntry = ConfigEntry[HolyArrsData]
@@ -94,6 +98,19 @@ class HolyArrsCoordinator[T](DataUpdateCoordinator[T]):
 
     async def _fetch(self) -> T:
         raise NotImplementedError
+
+
+class UpdateCoordinator(HolyArrsCoordinator[UpdateInfo]):
+    """Poll the saved update state every 15 minutes (never asks the release feed)."""
+
+    def __init__(
+        self, hass: HomeAssistant, entry: HolyArrsConfigEntry, client: HolyArrsClient
+    ) -> None:
+        """Poll on a fixed interval."""
+        super().__init__(hass, entry, client, "update", UPDATE_INTERVAL)
+
+    async def _fetch(self) -> UpdateInfo:
+        return await self.client.get_update()
 
 
 class QueueCoordinator(HolyArrsCoordinator[list[dict[str, Any]]]):

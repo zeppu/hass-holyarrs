@@ -211,6 +211,28 @@ class RecentItem:
     backdrop: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class UpdateInfo:
+    """The saved state of HolyArrs's update check."""
+
+    installed: str | None
+    latest: str | None
+    newer: bool
+    link: str | None
+    problem: str | None
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> UpdateInfo:
+        """Read a GET /app/update answer; keys the server leaves out are None."""
+        return cls(
+            installed=data.get("version") or None,
+            latest=data.get("latest") or None,
+            newer=bool(data.get("newer")),
+            link=data.get("link") or None,
+            problem=data.get("problem") or None,
+        )
+
+
 def _parse_datetime(value: str) -> datetime:
     """Parse an RFC 3339 date-time (or a bare date) as UTC-aware."""
     if len(value) == 10:
@@ -224,7 +246,7 @@ def _parse_datetime(value: str) -> datetime:
 
 
 class HolyArrsClient:
-    """Read-only client for the parts of /api/v1 this integration uses."""
+    """Client for the parts of /api/v1 this integration uses (reads, plus update install)."""
 
     def __init__(
         self,
@@ -241,11 +263,15 @@ class HolyArrsClient:
 
     async def _get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         """GET a route and return its JSON body."""
+        return await self._request("GET", path, params)
+
+    async def _request(self, method: str, path: str, params: dict[str, Any] | None = None) -> Any:
+        """Call a route and return its JSON body."""
         headers = {"X-Api-Key": self._api_key, "Accept": "application/json"}
         try:
             async with asyncio.timeout(self._timeout):
-                async with self._session.get(
-                    self._base + path, params=params, headers=headers
+                async with self._session.request(
+                    method, self._base + path, params=params, headers=headers
                 ) as resp:
                     if resp.status >= 400:
                         message = await _error_message(resp)
@@ -271,6 +297,14 @@ class HolyArrsClient:
     async def get_about(self) -> dict[str, Any]:
         """Server version and system details (needs the settings permission)."""
         return await self._get("/app/about")
+
+    async def get_update(self) -> UpdateInfo:
+        """The update check's saved state (needs manage_library). Never asks the feed."""
+        return UpdateInfo.from_json(await self._get("/app/update"))
+
+    async def install_update(self) -> None:
+        """Install the downloaded version once idle (needs the users permission)."""
+        await self._request("POST", "/app/update/install")
 
     async def get_downloads(self, limit: int = 100) -> list[dict[str, Any]]:
         """The newest Downloads, as the Downloads screen shows them."""

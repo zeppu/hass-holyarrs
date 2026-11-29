@@ -8,6 +8,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- An update entity (`update.holyarrs_server_update`) showing the installed and
+  latest HolyArrs version and the release link, with an Install action. It reads
+  the saved state every 15 minutes and never triggers a check. Reading needs the
+  `manage_library` permission (without it the entity is not created); Install
+  needs an admin-scope key with the `users` permission.
 - A HolyArrs icon, shipped in the integration's `brand/` folder (Home Assistant
   2026.3 and later) so it shows in Home Assistant without the brands repository.
   The source SVG is in `assets/icon.svg`.

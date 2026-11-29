@@ -49,6 +49,7 @@ async def test_setup_and_unload(
         "sensor.holyarrs_upcoming_movies",
         "sensor.holyarrs_upcoming_music",
         "sensor.holyarrs_upcoming_shows",
+        "update.holyarrs_server_update",
     ]
 
     await hass.config_entries.async_unload(mock_config_entry.entry_id)

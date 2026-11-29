@@ -43,4 +43,9 @@ async def async_get_config_entry_diagnostics(
             "limit": data.recent.limit,
             "events": len(data.recent.data.events) if data.recent.data else 0,
         },
+        "update": {
+            "enabled": data.update is not None,
+            "last_update_success": data.update.last_update_success if data.update else None,
+            "newer": data.update.data.newer if data.update and data.update.data else None,
+        },
     }
