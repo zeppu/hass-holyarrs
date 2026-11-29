@@ -6,6 +6,13 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Upcoming sensors and calendars were missing on some servers: the setup check asked
+  for a calendar range starting and ending on the same day, and a refused (400) answer
+  was taken to mean the media type was off. It now asks for a two-day range and logs a
+  warning when a media type is refused.
+
 ### Added
 
 - README buttons to open the repository in HACS and to start setting up the integration.

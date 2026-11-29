@@ -18,6 +18,7 @@ URL = "http://holyarrs.local:6262"
 API = f"{URL}/api/v1"
 API_KEY = "hak_testkey"
 FROZEN_TIME = "2026-12-01 12:00:00+00:00"
+SAME_DAY = "2026-12-01"  # today at FROZEN_TIME
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -49,9 +50,14 @@ def mock_api(
     me_status: int = 200,
     about_status: int = 200,
     off_media: tuple[str, ...] = (),
+    refused_media: tuple[str, ...] = (),
     downloads: dict[str, Any] | None = None,
 ) -> None:
-    """Answer every route the integration calls."""
+    """Answer every route the integration calls.
+
+    /calendar refuses a range that starts and ends on the same day, the likely
+    reason a real server got only the queue sensor in version 0.1.0.
+    """
     aioclient_mock.get(
         f"{API}/auth/me",
         status=me_status,
@@ -69,6 +75,19 @@ def mock_api(
             status=404,
             json={"error": "This part is off"},
         )
+    for media in refused_media:
+        aioclient_mock.get(
+            f"{API}/calendar",
+            params={"titles": media},
+            status=400,
+            json={"error": "titles must be all, movies or shows"},
+        )
+    aioclient_mock.get(
+        f"{API}/calendar",
+        params={"from": SAME_DAY, "to": SAME_DAY},
+        status=400,
+        json={"error": "Bad dates"},
+    )
     aioclient_mock.get(f"{API}/calendar", json=load_fixture("calendar.json"))
     aioclient_mock.get(
         f"{API}/downloads/view",

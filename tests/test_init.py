@@ -67,6 +67,36 @@ async def test_media_part_off(
     assert hass.states.get("calendar.holyarrs_shows") is not None
 
 
+async def test_media_refused(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A media type the server refuses (400) is skipped with a warning."""
+    mock_api(aioclient_mock, refused_media=("music",))
+    await setup_integration(hass, mock_config_entry)
+    assert mock_config_entry.runtime_data.media == {"shows", "movies"}
+    assert "refused the music calendar" in caplog.text
+
+
+async def test_media_check_uses_a_real_range(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The setup check never asks for a range starting and ending on one day."""
+    mock_api(aioclient_mock)
+    await setup_integration(hass, mock_config_entry)
+    probes = [
+        c[1]
+        for c in aioclient_mock.mock_calls
+        if c[1].path.endswith("/calendar") and c[1].query.get("titles") != "all"
+    ]
+    assert {p.query["titles"] for p in probes} == {"shows", "movies", "music"}
+    assert all(p.query["from"] < p.query["to"] for p in probes)
+
+
 async def test_version_forbidden(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
