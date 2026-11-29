@@ -8,6 +8,7 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- README buttons to open the repository in HACS and to start setting up the integration.
 - First version of the HolyArrs integration, reading the native `/api/v1` API.
 - UI setup with URL, API key and SSL verification; reauth when a key is refused.
 - Options for the queue update interval and the days ahead for upcoming sensors.
