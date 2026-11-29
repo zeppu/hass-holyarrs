@@ -23,6 +23,15 @@ All notable changes to this project are recorded here. The format follows
   card's format, showing the show name, episode number and episode name, the movie
   title, or the artist and album. Pictures that need the API key are left out.
 
+### Fixed
+
+- Upcoming Media Card entries showed no poster: HolyArrs gives posters only as
+  key-protected `/api/v1/artwork` links, and the card's poster view has no
+  fallback. The title's TMDB backdrop (at w780) now stands in for the poster.
+- Recently added titles missing from the Home screen's arrived row had no
+  pictures and a guessed kind (an album could show up as a movie). They are now
+  looked up once with `/titles/{id}`.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added
