@@ -6,6 +6,13 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Rewrote the README: a header with the icon and badges, clearer install steps, a
+  requirements section, a table of the API permission each feature needs, and
+  corrected notes on card pictures. The brands notes now say the icon ships in
+  the integration.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added
