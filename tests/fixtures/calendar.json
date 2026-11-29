@@ -16,7 +16,9 @@
       "air_day": "2026-12-01",
       "timed": true,
       "runtime": 45,
-      "state": "missing"
+      "state": "not_out_yet",
+      "poster": "/api/v1/artwork/0123456789abcdef.jpg",
+      "backdrop": "https://image.tmdb.org/t/p/w1280/orbit.jpg"
     },
     {
       "kind": "episode",
@@ -51,6 +53,8 @@
     {
       "kind": "digital",
       "name": "Glass Harbor",
+      "state": "owned",
+      "poster": "https://image.tmdb.org/t/p/w500/glass.jpg",
       "title_id": 22,
       "year": 2026,
       "date": "2026-12-04T00:00:00Z"

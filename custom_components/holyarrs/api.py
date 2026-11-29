@@ -81,6 +81,8 @@ class CalendarItem:
     network: str | None
     year: int | None
     state: str | None
+    poster: str | None = None
+    backdrop: str | None = None
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> CalendarItem:
@@ -106,6 +108,8 @@ class CalendarItem:
             network=data.get("network") or None,
             year=data.get("year"),
             state=data.get("state") or None,
+            poster=data.get("poster") or None,
+            backdrop=data.get("backdrop") or None,
         )
 
 

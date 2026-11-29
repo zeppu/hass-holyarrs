@@ -12,6 +12,7 @@ from .api import CalendarItem
 from .const import MEDIA_MOVIES, MEDIA_MUSIC, MEDIA_SHOWS, MEDIA_TYPES, UPCOMING_KINDS
 from .coordinator import HolyArrsConfigEntry, QueueCoordinator, UpcomingCoordinator
 from .entity import HolyArrsEntity
+from .upcoming_media import card_data
 
 UNITS = {MEDIA_SHOWS: "episodes", MEDIA_MOVIES: "movies", MEDIA_MUSIC: "albums"}
 
@@ -73,13 +74,14 @@ class HolyArrsUpcomingSensor(HolyArrsEntity[UpcomingCoordinator], SensorEntity):
     """Episodes, movies or albums coming in the next days."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
-    _unrecorded_attributes = frozenset({"items"})
+    _unrecorded_attributes = frozenset({"items", "data"})
 
     def __init__(
         self, coordinator: UpcomingCoordinator, entry: HolyArrsConfigEntry, media: str
     ) -> None:
         """Set up the sensor for one media type."""
         super().__init__(coordinator, entry, f"upcoming_{media}")
+        self._media = media
         self._kinds = UPCOMING_KINDS[media]
         self._attr_native_unit_of_measurement = UNITS[media]
 
@@ -93,10 +95,12 @@ class HolyArrsUpcomingSensor(HolyArrsEntity[UpcomingCoordinator], SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Each upcoming entry, plus the window it covers."""
+        """Each upcoming entry, the window it covers, and Upcoming Media Card data."""
+        items = self._items()
         return {
             "days": self.coordinator.days,
-            "items": [_describe(item) for item in self._items()],
+            "items": [_describe(item) for item in items],
+            "data": card_data(self._media, items),
         }
 
 

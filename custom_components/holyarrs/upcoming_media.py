@@ -1,0 +1,94 @@
+"""Data for the Upcoming Media Card (custom-cards/upcoming-media-card).
+
+The card reads a sensor's `data` attribute: a list whose first item holds the
+card's default layout and whose other items are the entries to show.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from .api import CalendarItem
+from .const import MEDIA_MOVIES, MEDIA_MUSIC, MEDIA_SHOWS
+
+EMPTY = "$empty"
+
+# Only identifying details: the name, and for shows the episode number and name.
+DEFAULTS: dict[str, dict[str, str]] = {
+    MEDIA_SHOWS: {
+        "title_default": "$title",
+        "line1_default": "$number",
+        "line2_default": "$episode",
+        "line3_default": EMPTY,
+        "line4_default": EMPTY,
+        "icon": "mdi:television-classic",
+    },
+    MEDIA_MOVIES: {
+        "title_default": "$title",
+        "line1_default": EMPTY,
+        "line2_default": EMPTY,
+        "line3_default": EMPTY,
+        "line4_default": EMPTY,
+        "icon": "mdi:filmstrip",
+    },
+    MEDIA_MUSIC: {
+        "title_default": "$title",
+        "line1_default": "$episode",
+        "line2_default": EMPTY,
+        "line3_default": EMPTY,
+        "line4_default": EMPTY,
+        "icon": "mdi:album",
+    },
+}
+
+# Slot states taken to mean the file is already in the Library (the card's
+# corner flag). HolyArrs does not document its Slot states; this is a guess.
+HAVE_STATES = frozenset({"owned", "have", "available", "imported", "done"})
+
+
+def card_data(media: str, items: list[CalendarItem]) -> list[dict[str, Any]]:
+    """The card's `data` list for one media type."""
+    return [DEFAULTS[media], *(_card_item(item) for item in items)]
+
+
+def _card_item(item: CalendarItem) -> dict[str, Any]:
+    # The card takes an ISO time in UTC, or a bare day when no air time is known.
+    airdate = item.date.strftime("%Y-%m-%dT%H:%M:%SZ") if item.timed else item.day.isoformat()
+
+    if item.kind == "episode":
+        number = _episode_code(item)
+        episode = item.episode_name or ""
+    elif item.kind == "album":
+        number = ""
+        episode = item.album or ""
+    else:
+        number = ""
+        episode = ""
+
+    return {
+        "airdate": airdate,
+        "title": item.name,
+        "episode": episode,
+        "number": number,
+        "release": "",
+        "runtime": item.runtime or "",
+        "studio": item.network or "",
+        "genres": "",
+        "rating": "",
+        "flag": item.state in HAVE_STATES,
+        "poster": _public(item.poster),
+        "fanart": _public(item.backdrop),
+    }
+
+
+def _episode_code(item: CalendarItem) -> str:
+    if item.season is None or item.episode is None:
+        return ""
+    return f"S{item.season:02d}E{item.episode:02d}"
+
+
+def _public(url: str | None) -> str:
+    """Keep only pictures a browser can load without the HolyArrs key."""
+    if url and url.startswith(("https://", "http://")):
+        return url
+    return ""
