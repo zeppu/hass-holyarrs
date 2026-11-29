@@ -1,0 +1,59 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to HolyArrs",
+        "description": "Make an API key with the read scope in HolyArrs under My account > API keys.",
+        "data": {
+          "url": "URL",
+          "api_key": "API key",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "url": "The address you open HolyArrs at, including any URL base, for example {example_url} or {example_url_base}.",
+          "api_key": "A HolyArrs API key (starts with hak_). The read scope is enough."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-enter the HolyArrs API key",
+        "description": "HolyArrs at {url} refused the stored API key. Enter a new one.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to HolyArrs.",
+      "invalid_auth": "HolyArrs refused the API key, or the key lacks the read scope.",
+      "invalid_url": "Enter an address starting with http:// or https://.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This HolyArrs server is already set up.",
+      "reauth_successful": "The API key was updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "queue_interval": "Queue update interval",
+          "upcoming_days": "Days ahead for upcoming sensors"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "queue": { "name": "Queue" },
+      "upcoming_shows": { "name": "Upcoming shows" },
+      "upcoming_movies": { "name": "Upcoming movies" },
+      "upcoming_music": { "name": "Upcoming music" }
+    },
+    "calendar": {
+      "shows": { "name": "Shows" },
+      "movies": { "name": "Movies" },
+      "music": { "name": "Music" }
+    }
+  }
+}

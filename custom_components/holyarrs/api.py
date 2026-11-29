@@ -1,0 +1,199 @@
+"""Small async client for the HolyArrs native API (/api/v1).
+
+Kept self-contained (no Home Assistant imports) so it can move into its own
+library later.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from typing import Any
+
+import aiohttp
+from yarl import URL
+
+API_PATH = "/api/v1"
+DEFAULT_TIMEOUT = 15
+
+
+class HolyArrsError(Exception):
+    """Base error for the HolyArrs client."""
+
+
+class HolyArrsConnectionError(HolyArrsError):
+    """The server could not be reached or answered something unreadable."""
+
+
+class HolyArrsAuthError(HolyArrsError):
+    """The API key was refused (401)."""
+
+
+class HolyArrsForbiddenError(HolyArrsAuthError):
+    """The API key is valid but lacks the permission or scope (403)."""
+
+
+class HolyArrsNotFoundError(HolyArrsError):
+    """The route does not exist, or its part is switched off (404)."""
+
+
+class HolyArrsResponseError(HolyArrsError):
+    """Any other error answer."""
+
+    def __init__(self, status: int, message: str) -> None:
+        """Keep the HTTP status."""
+        super().__init__(f"HTTP {status}: {message}")
+        self.status = status
+
+
+def normalize_url(url: str) -> str:
+    """Return the server address without a trailing slash or /api/v1.
+
+    Raises ValueError for anything that is not an http(s) address.
+    """
+    parsed = URL(url.strip())
+    if parsed.scheme not in ("http", "https") or not parsed.host:
+        raise ValueError(f"Not an http(s) address: {url}")
+    path = parsed.path.rstrip("/")
+    if path.endswith(API_PATH):
+        path = path[: -len(API_PATH)]
+    return str(parsed.with_path(path or "/").with_query(None).with_fragment(None)).rstrip("/")
+
+
+@dataclass(frozen=True, slots=True)
+class CalendarItem:
+    """One entry of GET /calendar."""
+
+    kind: str
+    name: str
+    date: datetime
+    day: date
+    timed: bool
+    runtime: int | None
+    title_id: int | None
+    item_id: int | None
+    season: int | None
+    episode: int | None
+    episode_name: str | None
+    album: str | None
+    album_type: str | None
+    network: str | None
+    year: int | None
+    state: str | None
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> CalendarItem:
+        """Build an item from its JSON."""
+        when = _parse_datetime(data["date"])
+        day = when.date()
+        if data.get("air_day"):
+            day = date.fromisoformat(data["air_day"])
+        return cls(
+            kind=data.get("kind", ""),
+            name=data.get("name", ""),
+            date=when,
+            day=day,
+            timed=bool(data.get("timed")),
+            runtime=data.get("runtime") or None,
+            title_id=data.get("title_id"),
+            item_id=data.get("item_id"),
+            season=data.get("season"),
+            episode=data.get("episode"),
+            episode_name=data.get("episode_name") or None,
+            album=data.get("album") or None,
+            album_type=data.get("album_type") or None,
+            network=data.get("network") or None,
+            year=data.get("year"),
+            state=data.get("state") or None,
+        )
+
+
+def _parse_datetime(value: str) -> datetime:
+    """Parse an RFC 3339 date-time (or a bare date) as UTC-aware."""
+    if len(value) == 10:
+        return datetime.combine(date.fromisoformat(value), datetime.min.time(), UTC)
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
+
+
+class HolyArrsClient:
+    """Read-only client for the parts of /api/v1 this integration uses."""
+
+    def __init__(
+        self,
+        session: aiohttp.ClientSession,
+        url: str,
+        api_key: str,
+        timeout: float = DEFAULT_TIMEOUT,
+    ) -> None:
+        """Store the session, server address and key."""
+        self._session = session
+        self._base = normalize_url(url) + API_PATH
+        self._api_key = api_key
+        self._timeout = timeout
+
+    async def _get(self, path: str, params: dict[str, Any] | None = None) -> Any:
+        """GET a route and return its JSON body."""
+        headers = {"X-Api-Key": self._api_key, "Accept": "application/json"}
+        try:
+            async with asyncio.timeout(self._timeout):
+                async with self._session.get(
+                    self._base + path, params=params, headers=headers
+                ) as resp:
+                    if resp.status >= 400:
+                        message = await _error_message(resp)
+                        if resp.status == 401:
+                            raise HolyArrsAuthError(message)
+                        if resp.status == 403:
+                            raise HolyArrsForbiddenError(message)
+                        if resp.status == 404:
+                            raise HolyArrsNotFoundError(message)
+                        raise HolyArrsResponseError(resp.status, message)
+                    return await resp.json(content_type=None)
+        except TimeoutError as err:
+            raise HolyArrsConnectionError(f"Timed out reading {path}") from err
+        except aiohttp.ClientError as err:
+            raise HolyArrsConnectionError(f"Could not reach HolyArrs: {err}") from err
+        except ValueError as err:
+            raise HolyArrsConnectionError(f"Unreadable answer from {path}") from err
+
+    async def get_me(self) -> dict[str, Any]:
+        """Who the key belongs to (any read key may call this)."""
+        return await self._get("/auth/me")
+
+    async def get_about(self) -> dict[str, Any]:
+        """Server version and system details (needs the settings permission)."""
+        return await self._get("/app/about")
+
+    async def get_downloads(self, limit: int = 100) -> list[dict[str, Any]]:
+        """The newest Downloads, as the Downloads screen shows them."""
+        data = await self._get("/downloads/view", {"limit": limit})
+        return list(data.get("downloads") or [])
+
+    async def get_calendar(self, start: date, end: date, titles: str = "all") -> list[CalendarItem]:
+        """Calendar dates between start and end (UTC days)."""
+        data = await self._get(
+            "/calendar",
+            {"from": start.isoformat(), "to": end.isoformat(), "titles": titles},
+        )
+        items: list[CalendarItem] = []
+        for entry in data.get("dates") or []:
+            try:
+                items.append(CalendarItem.from_json(entry))
+            except (KeyError, TypeError, ValueError):
+                continue  # skip an entry without a readable date
+        return items
+
+
+async def _error_message(resp: aiohttp.ClientResponse) -> str:
+    """Read the {"error": "..."} body, falling back to the status."""
+    try:
+        body = await resp.json(content_type=None)
+    except (aiohttp.ClientError, ValueError):
+        return f"HTTP {resp.status}"
+    if isinstance(body, dict) and body.get("error"):
+        return str(body["error"])
+    return f"HTTP {resp.status}"

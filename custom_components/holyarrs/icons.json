@@ -1,0 +1,15 @@
+{
+  "entity": {
+    "sensor": {
+      "queue": { "default": "mdi:download" },
+      "upcoming_shows": { "default": "mdi:television-classic" },
+      "upcoming_movies": { "default": "mdi:filmstrip" },
+      "upcoming_music": { "default": "mdi:album" }
+    },
+    "calendar": {
+      "shows": { "default": "mdi:television-classic" },
+      "movies": { "default": "mdi:filmstrip" },
+      "music": { "default": "mdi:album" }
+    }
+  }
+}
