@@ -2,14 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
+from homeassistant.components.update import UpdateEntity
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .api import HolyArrsError
 from .coordinator import HolyArrsConfigEntry, UpdateCoordinator
 from .entity import HolyArrsEntity
 
@@ -25,9 +21,7 @@ async def async_setup_entry(
 
 
 class HolyArrsUpdate(HolyArrsEntity[UpdateCoordinator], UpdateEntity):
-    """Whether a newer HolyArrs release is out, with an install action."""
-
-    _attr_supported_features = UpdateEntityFeature.INSTALL
+    """Whether a newer HolyArrs release is out (read only)."""
 
     def __init__(self, coordinator: UpdateCoordinator, entry: HolyArrsConfigEntry) -> None:
         """Set up the update entity."""
@@ -51,12 +45,3 @@ class HolyArrsUpdate(HolyArrsEntity[UpdateCoordinator], UpdateEntity):
         """The release page, when there is a newer release."""
         info = self.coordinator.data
         return info.link if info.newer else None
-
-    async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:
-        """Ask HolyArrs to install the downloaded version once it is idle."""
-        try:
-            await self.coordinator.client.install_update()
-        except HolyArrsError as err:
-            raise HomeAssistantError(f"Could not start the HolyArrs update: {err}") from err
-        # The install is queued and the server restarts; poll again to see it.
-        await self.coordinator.async_request_refresh()

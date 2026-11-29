@@ -80,7 +80,6 @@ def mock_api(
         )
     else:
         aioclient_mock.get(f"{API}/app/update", status=update_status, json={"error": "forbidden"})
-    aioclient_mock.post(f"{API}/app/update/install", status=202, json={"phase": "waiting"})
     for media in off_media:
         aioclient_mock.get(
             f"{API}/calendar",

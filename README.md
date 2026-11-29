@@ -26,12 +26,11 @@ update entity, so you can build dashboards and automations around your library.
 - **Upcoming**: the next episodes, movie release dates and albums.
 - **Recently added**: what was imported lately, shows with their newest episode.
 - **Needs a decision**: a count and list of titles HolyArrs is waiting on you for.
-- **Server updates**: an update entity that shows new HolyArrs releases and can install them.
+- **Server updates**: an update entity that shows new HolyArrs releases (read only; it never installs).
 - **Calendars** for shows, movies and music.
 - **Upcoming Media Card** data on every upcoming and recently added sensor.
 
-It mostly reads. The one thing it writes is the update entity's Install action,
-which needs a more powerful key (see [Permissions](#permissions)).
+It only reads. It never changes anything on your HolyArrs server.
 
 ## Requirements
 
@@ -95,7 +94,6 @@ the key's owner applies: a Kid's key only sees the dates its limit allows.
 | Recently added with episode numbers | `manage_library` permission (without it, the last 14 days of the Home screen, without episodes) |
 | Needs a decision sensor | `manage_library` (without it, no sensor) |
 | Update entity | `manage_library` to read it; without it, no entity |
-| Update entity: Install | **admin** scope, an owner with the `users` permission, and the updater switched on in HolyArrs |
 | Server version on the device | `settings` permission (without it, the version is left blank) |
 
 ## What you get
@@ -113,7 +111,7 @@ the key's owner applies: a Kid's key only sees the dates its limit allows.
 | `calendar.holyarrs_shows` | Episodes, at their air time when HolyArrs knows it, otherwise all day. |
 | `calendar.holyarrs_movies` | Cinema, digital and physical dates, all day. |
 | `calendar.holyarrs_music` | Album releases, all day. |
-| `update.holyarrs_server_update` | Installed and latest HolyArrs version, with a link to the release notes. **Install** asks HolyArrs to install the downloaded version once it is idle. |
+| `update.holyarrs_server_update` | Installed and latest HolyArrs version, with a link to the release notes. |
 
 When a part of HolyArrs is switched off (Music, for example), its sensors and
 calendar are not created. Turn the part on and reload the integration to get them.
