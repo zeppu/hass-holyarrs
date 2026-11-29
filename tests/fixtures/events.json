@@ -1,0 +1,80 @@
+{
+  "events": [
+    {
+      "ID": 9,
+      "At": "2026-11-30T09:02:03.766978461Z",
+      "Kind": "import_done",
+      "TitleID": 22,
+      "SlotID": 22,
+      "Summary": "Import done: 1 placed by copy",
+      "title_name": "Glass Harbor"
+    },
+    {
+      "ID": 8,
+      "At": "2026-11-30T08:00:00.123456789Z",
+      "Kind": "import_done",
+      "TitleID": 11,
+      "SlotID": 1103,
+      "Summary": "Imported by hand: Orbit.Station.S02E03.mkv",
+      "title_name": "Orbit Station",
+      "episode": "S02E03 Docking"
+    },
+    {
+      "ID": 7,
+      "At": "2026-11-30T07:00:00Z",
+      "Kind": "import_done",
+      "TitleID": 11,
+      "SlotID": 1101,
+      "Summary": "Import done: 2 placed",
+      "title_name": "Orbit Station",
+      "episode": "S02E01-E02, 2 episodes"
+    },
+    {
+      "ID": 6,
+      "At": "2026-11-29T10:00:00Z",
+      "Kind": "import_done",
+      "TitleID": 30,
+      "SlotID": 3001,
+      "Summary": "Import done: 1 placed",
+      "title_name": "The Example Band"
+    },
+    {
+      "ID": 5,
+      "At": "2026-11-27T10:00:00Z",
+      "Kind": "import_done",
+      "TitleID": 12,
+      "SlotID": 1201,
+      "Summary": "Import done: 8 placed",
+      "title_name": "Quiet Hollow",
+      "episode": "S01E01-E08, 8 episodes"
+    },
+    {
+      "ID": 4,
+      "At": "2026-11-20T10:00:00Z",
+      "Kind": "import_done",
+      "TitleID": 23,
+      "SlotID": 23,
+      "Summary": "Import done: 1 placed",
+      "title_name": "Lantern Road"
+    },
+    {
+      "ID": 3,
+      "At": "2026-11-19T10:00:00Z",
+      "Kind": "import_done",
+      "TitleID": 13,
+      "SlotID": 1301,
+      "Summary": "Import done: 1 placed",
+      "title_name": "Far Away",
+      "episode": "S03E04 Fallback"
+    },
+    {
+      "ID": 2,
+      "At": "2026-11-18T10:00:00Z",
+      "Kind": "import_done",
+      "Summary": "An event without a title is skipped"
+    }
+  ],
+  "limit": 500,
+  "offset": 0,
+  "total": 8
+}

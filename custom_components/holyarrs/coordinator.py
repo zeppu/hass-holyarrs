@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from typing import Any
 
@@ -12,15 +12,35 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import CalendarItem, HolyArrsAuthError, HolyArrsClient, HolyArrsError
+from .api import (
+    ArrivedItem,
+    CalendarItem,
+    HolyArrsAuthError,
+    HolyArrsClient,
+    HolyArrsError,
+    HolyArrsForbiddenError,
+    ImportEvent,
+    RecentItem,
+)
 from .const import (
     ACTIVE_PHASES,
     CONF_QUEUE_INTERVAL,
+    CONF_RECENT_COUNT,
+    CONF_RECENT_DAYS,
+    CONF_RECENT_LIMIT,
+    CONF_UPCOMING_COUNT,
     CONF_UPCOMING_DAYS,
+    CONF_UPCOMING_LIMIT,
+    DEFAULT_COUNT,
     DEFAULT_QUEUE_INTERVAL,
+    DEFAULT_RECENT_DAYS,
     DEFAULT_UPCOMING_DAYS,
     DOWNLOADS_LIMIT,
+    LIMIT_COUNT,
+    LIMIT_DAYS,
     LOGGER,
+    RECENT_INTERVAL,
+    UPCOMING_COUNT_WINDOW_DAYS,
     UPCOMING_INTERVAL,
 )
 
@@ -32,6 +52,7 @@ class HolyArrsData:
     client: HolyArrsClient
     queue: QueueCoordinator
     upcoming: UpcomingCoordinator
+    recent: RecentCoordinator
     media: frozenset[str]
     version: str | None
 
@@ -90,14 +111,22 @@ class QueueCoordinator(HolyArrsCoordinator[list[dict[str, Any]]]):
 
 
 class UpcomingCoordinator(HolyArrsCoordinator[list[CalendarItem]]):
-    """Calendar dates from today (UTC) for the configured number of days."""
+    """Calendar dates from today (UTC), cut by days ahead or by count."""
 
     def __init__(
         self, hass: HomeAssistant, entry: HolyArrsConfigEntry, client: HolyArrsClient
     ) -> None:
         """Poll every 15 minutes."""
         super().__init__(hass, entry, client, "upcoming", UPCOMING_INTERVAL)
-        self.days: int = entry.options.get(CONF_UPCOMING_DAYS, DEFAULT_UPCOMING_DAYS)
+        options = entry.options
+        self.limit: str = options.get(CONF_UPCOMING_LIMIT, LIMIT_DAYS)
+        self.count: int = options.get(CONF_UPCOMING_COUNT, DEFAULT_COUNT)
+        # In count mode, look far enough ahead to find the items.
+        self.days: int = (
+            options.get(CONF_UPCOMING_DAYS, DEFAULT_UPCOMING_DAYS)
+            if self.limit == LIMIT_DAYS
+            else UPCOMING_COUNT_WINDOW_DAYS
+        )
 
     async def _fetch(self) -> list[CalendarItem]:
         today = dt_util.utcnow().date()
@@ -108,3 +137,77 @@ class UpcomingCoordinator(HolyArrsCoordinator[list[CalendarItem]]):
             (item for item in items if today <= item.day < end),
             key=lambda item: item.date,
         )
+
+    def limited(self, kinds: frozenset[str]) -> list[CalendarItem]:
+        """The items of these kinds, cut to the configured count in count mode."""
+        items = [item for item in self.data if item.kind in kinds]
+        return items[: self.count] if self.limit == LIMIT_COUNT else items
+
+
+@dataclass
+class RecentData:
+    """Import events, and the Home screen cards that carry names and pictures."""
+
+    events: list[ImportEvent]
+    cards: dict[int, ArrivedItem]
+
+
+class RecentCoordinator(HolyArrsCoordinator[RecentData]):
+    """Titles with new files, from import events joined with the Home arrived row."""
+
+    def __init__(
+        self, hass: HomeAssistant, entry: HolyArrsConfigEntry, client: HolyArrsClient
+    ) -> None:
+        """Poll every 15 minutes."""
+        super().__init__(hass, entry, client, "recently added", RECENT_INTERVAL)
+        options = entry.options
+        self.limit: str = options.get(CONF_RECENT_LIMIT, LIMIT_DAYS)
+        self.days: int = options.get(CONF_RECENT_DAYS, DEFAULT_RECENT_DAYS)
+        self.count: int = options.get(CONF_RECENT_COUNT, DEFAULT_COUNT)
+
+    async def _fetch(self) -> RecentData:
+        arrived = await self.client.get_arrived()
+        cards = {card.title_id: card for card in arrived if card.title_id is not None}
+        try:
+            events = await self.client.get_import_events()
+        except HolyArrsForbiddenError:
+            # The key may lack manage_library: fall back to one event per arrived title.
+            LOGGER.warning(
+                "The API key cannot read events (manage_library); "
+                "recently added shows will not name episodes"
+            )
+            events = [
+                ImportEvent(card.title_id, card.name, "", "", 1, card.at) for card in cards.values()
+            ]
+        return RecentData(events, cards)
+
+    def limited(self, kinds: frozenset[str]) -> list[RecentItem]:
+        """One entry per title, newest first: within the last days, or the newest count."""
+        events = self.data.events
+        if self.limit == LIMIT_DAYS:
+            since = dt_util.utcnow() - timedelta(days=self.days)
+            events = [event for event in events if event.at >= since]
+        items: dict[int, RecentItem] = {}
+        for event in sorted(events, key=lambda event: event.at, reverse=True):
+            card = self.data.cards.get(event.title_id)
+            kind = card.kind if card else ("show" if event.code else "movie")
+            if kind not in kinds:
+                continue
+            if (item := items.get(event.title_id)) is not None:
+                # An older import of a title already listed: count its episodes.
+                items[event.title_id] = replace(item, more=item.more + event.episodes)
+                continue
+            items[event.title_id] = RecentItem(
+                kind=kind,
+                title_id=event.title_id,
+                name=card.name if card and card.name else event.name,
+                code=event.code,
+                episode_name=event.episode_name,
+                more=0,
+                at=event.at,
+                year=card.year if card else None,
+                poster=card.poster if card else None,
+                backdrop=card.backdrop if card else None,
+            )
+        result = list(items.values())
+        return result[: self.count] if self.limit == LIMIT_COUNT else result

@@ -15,7 +15,12 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 
 from custom_components.holyarrs.const import (
     CONF_QUEUE_INTERVAL,
+    CONF_RECENT_COUNT,
+    CONF_RECENT_DAYS,
+    CONF_RECENT_LIMIT,
+    CONF_UPCOMING_COUNT,
     CONF_UPCOMING_DAYS,
+    CONF_UPCOMING_LIMIT,
     DOMAIN,
 )
 
@@ -153,13 +158,35 @@ async def test_reauth_flow(
 
 
 async def test_options_flow(hass: HomeAssistant, mock_config_entry: MockConfigEntry) -> None:
-    """Interval and days ahead are saved as whole numbers."""
+    """Each menu page saves its own options and keeps the others."""
     mock_config_entry.add_to_hass(hass)
-    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
-    assert result["type"] is FlowResultType.FORM
 
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_QUEUE_INTERVAL: 120.0, CONF_UPCOMING_DAYS: 14.0}
+    async def change(page: str, values: dict) -> None:
+        result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+        assert result["type"] is FlowResultType.MENU
+        assert result["menu_options"] == ["queue", "upcoming", "recent"]
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": page}
+        )
+        assert result["type"] is FlowResultType.FORM
+        assert result["step_id"] == page
+        result = await hass.config_entries.options.async_configure(result["flow_id"], values)
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+
+    await change("queue", {CONF_QUEUE_INTERVAL: 120.0})
+    await change(
+        "upcoming",
+        {CONF_UPCOMING_LIMIT: "count", CONF_UPCOMING_DAYS: 14.0, CONF_UPCOMING_COUNT: 5.0},
     )
-    assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert mock_config_entry.options == {CONF_QUEUE_INTERVAL: 120, CONF_UPCOMING_DAYS: 14}
+    await change(
+        "recent", {CONF_RECENT_LIMIT: "days", CONF_RECENT_DAYS: 3.0, CONF_RECENT_COUNT: 20.0}
+    )
+    assert mock_config_entry.options == {
+        CONF_QUEUE_INTERVAL: 120,
+        CONF_UPCOMING_LIMIT: "count",
+        CONF_UPCOMING_DAYS: 14,
+        CONF_UPCOMING_COUNT: 5,
+        CONF_RECENT_LIMIT: "days",
+        CONF_RECENT_DAYS: 3,
+        CONF_RECENT_COUNT: 20,
+    }
