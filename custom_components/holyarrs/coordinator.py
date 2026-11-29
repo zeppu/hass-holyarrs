@@ -15,10 +15,12 @@ from homeassistant.util import dt as dt_util
 from .api import (
     ArrivedItem,
     CalendarItem,
+    DecisionItem,
     HolyArrsAuthError,
     HolyArrsClient,
     HolyArrsError,
     HolyArrsForbiddenError,
+    HolyArrsNotFoundError,
     ImportEvent,
     RecentItem,
 )
@@ -31,6 +33,7 @@ from .const import (
     CONF_UPCOMING_COUNT,
     CONF_UPCOMING_DAYS,
     CONF_UPCOMING_LIMIT,
+    DECISION_INTERVAL,
     DEFAULT_COUNT,
     DEFAULT_QUEUE_INTERVAL,
     DEFAULT_RECENT_DAYS,
@@ -55,6 +58,7 @@ class HolyArrsData:
     recent: RecentCoordinator
     media: frozenset[str]
     version: str | None
+    decisions: NeedsDecisionCoordinator | None = None
 
 
 type HolyArrsConfigEntry = ConfigEntry[HolyArrsData]
@@ -211,3 +215,41 @@ class RecentCoordinator(HolyArrsCoordinator[RecentData]):
             )
         result = list(items.values())
         return result[: self.count] if self.limit == LIMIT_COUNT else result
+
+
+@dataclass(frozen=True, slots=True)
+class DecisionData:
+    """Titles waiting for a decision, and the server's count of them."""
+
+    count: int
+    items: list[DecisionItem]
+
+
+class NeedsDecisionCoordinator(HolyArrsCoordinator[DecisionData | None]):
+    """Titles on HolyArrs' Needs a decision screen (read only).
+
+    The data is None while the server refuses the route: the API key lacks the
+    manage_library permission, or the media part is switched off.
+    """
+
+    def __init__(
+        self, hass: HomeAssistant, entry: HolyArrsConfigEntry, client: HolyArrsClient
+    ) -> None:
+        """Poll every few minutes."""
+        super().__init__(hass, entry, client, "needs decision", DECISION_INTERVAL)
+        self._refused = False
+
+    async def _fetch(self) -> DecisionData | None:
+        try:
+            count, items = await self.client.get_needs_decision()
+        except (HolyArrsForbiddenError, HolyArrsNotFoundError) as err:
+            if not self._refused:
+                LOGGER.warning(
+                    "HolyArrs does not offer the needs decision list "
+                    "(the API key needs manage_library, or the media part is off): %s",
+                    err,
+                )
+            self._refused = True
+            return None
+        self._refused = False
+        return DecisionData(count=count, items=items)

@@ -1,0 +1,49 @@
+{
+  "count": 3,
+  "items": [
+    {
+      "slot_id": 41,
+      "title_id": 7,
+      "kind": "movie",
+      "title": "Glass Harbor",
+      "year": 2026,
+      "why": "ran_out",
+      "reason": "Every release was tried and none worked",
+      "since": "2026-11-30T09:02:03.766978461Z",
+      "has_copy": false,
+      "versions": 1
+    },
+    {
+      "slot_id": 52,
+      "title_id": 9,
+      "kind": "show",
+      "title": "Orbit Station",
+      "year": 2025,
+      "why": "conflict",
+      "reason": "Two releases disagree about the episode",
+      "since": "2026-11-29T18:30:00Z",
+      "episode": {"season": 2, "episode": 3, "label": "S02E03", "name": "Docking", "slot_id": 52, "state": "needs_decision"},
+      "pack_slot_ids": [52, 53]
+    },
+    {
+      "slot_id": 60,
+      "title_id": 12,
+      "kind": "artist",
+      "title": "The Example Band",
+      "why": "not_sent",
+      "reason": "The downloader did not take it",
+      "since": "2026-11-28T07:00:00Z",
+      "album": "First Light"
+    },
+    {
+      "kind": "movie",
+      "title": "No Time Given",
+      "why": "ran_out"
+    },
+    {
+      "kind": "movie",
+      "why": "ran_out",
+      "since": "2026-11-28T07:00:00Z"
+    }
+  ]
+}

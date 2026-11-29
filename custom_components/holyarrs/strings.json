@@ -93,7 +93,8 @@
       "upcoming_music": { "name": "Upcoming music" },
       "recent_shows": { "name": "Recently added shows" },
       "recent_movies": { "name": "Recently added movies" },
-      "recent_music": { "name": "Recently added music" }
+      "recent_music": { "name": "Recently added music" },
+      "needs_decision": { "name": "Needs decision" }
     },
     "calendar": {
       "shows": { "name": "Shows" },

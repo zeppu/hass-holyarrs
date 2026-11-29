@@ -8,6 +8,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Needs decision sensor (`sensor.holyarrs_needs_decision`): the number of titles
+  waiting for a decision in HolyArrs (movies, shows and artists), with each one
+  in the `items` attribute (title, kind, episode, year, why, reason, since).
+  Read only. It needs the `manage_library` permission and is left out when the
+  server refuses it or the part is switched off.
 - Recently added shows, movies and music sensors, from HolyArrs' import events
   with names and pictures from the Home screen's arrived row. Shows look like
   upcoming ones (show, episode, episode name, added time), one entry per show

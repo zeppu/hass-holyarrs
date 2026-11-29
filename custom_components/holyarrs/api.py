@@ -196,6 +196,40 @@ class RecentItem:
     backdrop: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class DecisionItem:
+    """One title waiting for a person on HolyArrs' Needs a decision screen."""
+
+    kind: str  # "movie", "show" or "artist"
+    title: str
+    year: int | None
+    episode: str  # shows: "S01E02"; "" otherwise
+    album: str  # artists: the album the download fills; "" otherwise
+    why: str  # ran_out, conflict, not_replaced or not_sent
+    reason: str  # the server's own words
+    since: datetime
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> DecisionItem:
+        """Build an item from its JSON."""
+        episode = data.get("episode")
+        label = ""
+        if isinstance(episode, dict):
+            label = episode.get("label") or ""
+            if not label and episode.get("season") is not None:
+                label = f"S{int(episode['season']):02d}E{int(episode.get('episode') or 0):02d}"
+        return cls(
+            kind=data.get("kind") or "",
+            title=data["title"],
+            year=data.get("year") or None,
+            episode=label,
+            album=data.get("album") or "",
+            why=data.get("why") or "",
+            reason=data.get("reason") or "",
+            since=_parse_datetime(data["since"]),
+        )
+
+
 def _parse_datetime(value: str) -> datetime:
     """Parse an RFC 3339 date-time (or a bare date) as UTC-aware."""
     if len(value) == 10:
@@ -297,6 +331,23 @@ class HolyArrsClient:
             except (KeyError, TypeError, ValueError):
                 continue  # skip a card without a readable time
         return sorted(items, key=lambda item: item.at, reverse=True)
+
+    async def get_needs_decision(self) -> tuple[int, list[DecisionItem]]:
+        """Titles waiting for a decision, newest first, with the server's count.
+
+        Needs the manage_library permission; 403 and 404 are raised for the caller.
+        """
+        data = await self._get("/needs-decision")
+        items: list[DecisionItem] = []
+        for entry in data.get("items") or []:
+            try:
+                items.append(DecisionItem.from_json(entry))
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue  # skip an entry without a title or readable time
+        count = data.get("count")
+        if not isinstance(count, int) or isinstance(count, bool):
+            count = len(items)
+        return count, sorted(items, key=lambda item: item.since, reverse=True)
 
 
 async def _error_message(resp: aiohttp.ClientResponse) -> str:

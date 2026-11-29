@@ -7,7 +7,8 @@
       "upcoming_music": { "default": "mdi:album" },
       "recent_shows": { "default": "mdi:television-play" },
       "recent_movies": { "default": "mdi:movie-check" },
-      "recent_music": { "default": "mdi:music-box-multiple" }
+      "recent_music": { "default": "mdi:music-box-multiple" },
+      "needs_decision": { "default": "mdi:help-circle-outline" }
     },
     "calendar": {
       "shows": { "default": "mdi:television-classic" },

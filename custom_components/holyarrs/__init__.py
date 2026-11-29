@@ -21,6 +21,7 @@ from .const import LOGGER, MEDIA_TYPES
 from .coordinator import (
     HolyArrsConfigEntry,
     HolyArrsData,
+    NeedsDecisionCoordinator,
     QueueCoordinator,
     RecentCoordinator,
     UpcomingCoordinator,
@@ -55,6 +56,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HolyArrsConfigEntry) -> 
     await queue.async_config_entry_first_refresh()
     await upcoming.async_config_entry_first_refresh()
     await recent.async_config_entry_first_refresh()
+    decisions = NeedsDecisionCoordinator(hass, entry, client)
+    await decisions.async_config_entry_first_refresh()
 
     entry.runtime_data = HolyArrsData(
         client=client,
@@ -63,6 +66,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HolyArrsConfigEntry) -> 
         recent=recent,
         media=media,
         version=version,
+        decisions=decisions if decisions.data is not None else None,
     )
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
