@@ -6,6 +6,8 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-29
+
 ### Added
 
 - Needs decision sensor (`sensor.holyarrs_needs_decision`): the number of titles
@@ -67,5 +69,6 @@ All notable changes to this project are recorded here. The format follows
   was taken to mean the media type was off. It now asks for a two-day range and logs a
   warning when a media type is refused.
 
-[Unreleased]: https://github.com/zeppu/hass-holyarrs/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/zeppu/hass-holyarrs/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/zeppu/hass-holyarrs/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/zeppu/hass-holyarrs/releases/tag/v0.1.0
