@@ -1,0 +1,100 @@
+name: PR pre-release
+
+# Every push to a pull request publishes a GitHub pre-release of that commit, so
+# the change can be installed through HACS before merging.
+# Older pre-releases of the same PR are removed, and all of them go when it closes.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: prerelease-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  PR: ${{ github.event.pull_request.number }}
+
+jobs:
+  publish:
+    # Pull requests from forks get a read-only token, so they get no pre-release.
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Work out the version
+        id: version
+        env:
+          RUN: ${{ github.run_number }}
+        run: |
+          base=$(jq -r .version custom_components/holyarrs/manifest.json)
+          # Already released: aim at the next patch, so the pre-release sorts above it.
+          if git rev-parse -q --verify "refs/tags/v$base" >/dev/null; then
+            IFS=. read -r major minor patch <<<"$base"
+            base="$major.$minor.$((patch + 1))"
+          fi
+          echo "tag=v$base-pr$PR.$RUN" >> "$GITHUB_OUTPUT"
+
+      - name: Remove this PR's older pre-releases
+        run: |
+          gh release list --limit 200 --json tagName,isPrerelease \
+            --jq '.[] | select(.isPrerelease) | .tagName' \
+            | { grep -E -- "-pr${PR}\.[0-9]+$" || true; } \
+            | while read -r tag; do
+                gh release delete "$tag" --yes --cleanup-tag
+              done
+
+      - name: Publish the pre-release
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          gh release create "$TAG" --target "$SHA" --prerelease --title "$TAG" --notes "$(cat <<EOF
+          Pre-release of #$PR ($TITLE) at $SHA, for testing before it is merged.
+
+          In HACS, open HolyArrs, choose **Redownload** from its menu and pick
+          \`$TAG\` (turn on beta versions if it is not listed). Then restart Home Assistant.
+
+          It is removed when the pull request closes.
+          EOF
+          )"
+
+      - name: Say which version to install
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh pr comment "$PR" --edit-last --create-if-none --body "$(cat <<EOF
+          **Pre-release for testing:** [\`$TAG\`](https://github.com/$GH_REPO/releases/tag/$TAG)
+
+          In HACS, open HolyArrs, choose **Redownload** from its menu and pick
+          \`$TAG\` (turn on beta versions if it is not listed). Then restart Home Assistant.
+          EOF
+          )"
+
+  clean-up:
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove this PR's pre-releases
+        run: |
+          gh release list --limit 200 --json tagName,isPrerelease \
+            --jq '.[] | select(.isPrerelease) | .tagName' \
+            | { grep -E -- "-pr${PR}\.[0-9]+$" || true; } \
+            | while read -r tag; do
+                gh release delete "$tag" --yes --cleanup-tag
+              done
