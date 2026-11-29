@@ -76,7 +76,8 @@ Assistant `config/custom_components/` folder, then restart Home Assistant.
 
 ## Set up
 
-1. In HolyArrs, open **My account → API keys** and create a key. The **read**
+1. In HolyArrs, open **Settings** from the side
+   menu, then **Linked Apps → API**, and create a key. The **read**
    scope is enough for most things; see [Permissions](#permissions) for the rest.
    Copy the key: it is only shown once, and starts with `hak_`.
 2. In Home Assistant, go to **Settings → Devices & services → Add integration**

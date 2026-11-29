@@ -6,6 +6,11 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The README now says where to create an API key in HolyArrs: **Settings → Linked
+  Apps → API**.
+
 ## [0.3.0] - 2026-11-29
 
 ### Removed
