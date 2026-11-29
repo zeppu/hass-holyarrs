@@ -27,6 +27,7 @@ DEFAULT_RECENT_DAYS: Final = 7
 DEFAULT_COUNT: Final = 10
 UPCOMING_INTERVAL: Final = timedelta(minutes=15)
 RECENT_INTERVAL: Final = timedelta(minutes=15)
+UPDATE_INTERVAL: Final = timedelta(minutes=15)
 
 DECISION_INTERVAL: Final = timedelta(minutes=5)
 

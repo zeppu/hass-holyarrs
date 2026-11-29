@@ -4,8 +4,9 @@ A Home Assistant integration for [HolyArrs](https://docs.holyarrs.com), the
 self-hosted manager for shows, movies and music. It shows your download queue,
 what's coming up, and calendars of episodes, movie dates and album releases.
 
-It uses the HolyArrs native API (`/api/v1`) and only reads: a key with the
-**read** scope is enough.
+It uses the HolyArrs native API (`/api/v1`) and mostly reads: a key with the
+**read** scope is enough. The one thing it writes is the update entity's
+Install action, which needs more (see below).
 
 ## What you get
 
@@ -24,6 +25,14 @@ All entities sit on one device per HolyArrs server.
 | `calendar.holyarrs_shows` | Episodes, at their air time when HolyArrs knows it, otherwise all day. |
 | `calendar.holyarrs_movies` | Cinema, digital and physical dates, all day. |
 | `calendar.holyarrs_music` | Album releases, all day. |
+| `update.holyarrs_server_update` | Whether a newer HolyArrs release is out: installed and latest version, and a link to the release notes. Its Install action asks HolyArrs to install the downloaded version once it is idle. |
+
+The update entity reads HolyArrs' saved update state every 15 minutes. It never
+asks the release feed itself, so it only knows about a release once HolyArrs'
+own daily check has found it. Reading that state needs the `manage_library`
+permission on the API key; without it the update entity is not created.
+Install needs a key with the **admin** scope whose owner has the `users`
+permission, and the updater must be switched on in HolyArrs.
 
 Both the upcoming and the recently added sensors can instead show a fixed
 number of items (see [Options](#options)).

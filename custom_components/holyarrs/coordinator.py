@@ -23,6 +23,7 @@ from .api import (
     HolyArrsNotFoundError,
     ImportEvent,
     RecentItem,
+    UpdateInfo,
 )
 from .const import (
     ACTIVE_PHASES,
@@ -45,6 +46,7 @@ from .const import (
     RECENT_INTERVAL,
     UPCOMING_COUNT_WINDOW_DAYS,
     UPCOMING_INTERVAL,
+    UPDATE_INTERVAL,
 )
 
 
@@ -59,6 +61,8 @@ class HolyArrsData:
     media: frozenset[str]
     version: str | None
     decisions: NeedsDecisionCoordinator | None = None
+    # None when the key cannot read the update state (needs manage_library).
+    update: UpdateCoordinator | None = None
 
 
 type HolyArrsConfigEntry = ConfigEntry[HolyArrsData]
@@ -97,6 +101,19 @@ class HolyArrsCoordinator[T](DataUpdateCoordinator[T]):
 
     async def _fetch(self) -> T:
         raise NotImplementedError
+
+
+class UpdateCoordinator(HolyArrsCoordinator[UpdateInfo]):
+    """Poll the saved update state every 15 minutes (never asks the release feed)."""
+
+    def __init__(
+        self, hass: HomeAssistant, entry: HolyArrsConfigEntry, client: HolyArrsClient
+    ) -> None:
+        """Poll on a fixed interval."""
+        super().__init__(hass, entry, client, "update", UPDATE_INTERVAL)
+
+    async def _fetch(self) -> UpdateInfo:
+        return await self.client.get_update()
 
 
 class QueueCoordinator(HolyArrsCoordinator[list[dict[str, Any]]]):
@@ -168,6 +185,8 @@ class RecentCoordinator(HolyArrsCoordinator[RecentData]):
         self.limit: str = options.get(CONF_RECENT_LIMIT, LIMIT_DAYS)
         self.days: int = options.get(CONF_RECENT_DAYS, DEFAULT_RECENT_DAYS)
         self.count: int = options.get(CONF_RECENT_COUNT, DEFAULT_COUNT)
+        # Titles looked up because they are not in the arrived row (None: no such title).
+        self._titles: dict[int, dict[str, Any] | None] = {}
 
     async def _fetch(self) -> RecentData:
         arrived = await self.client.get_arrived()
@@ -183,7 +202,44 @@ class RecentCoordinator(HolyArrsCoordinator[RecentData]):
             events = [
                 ImportEvent(card.title_id, card.name, "", "", 1, card.at) for card in cards.values()
             ]
+        await self._add_missing_titles(events, cards)
         return RecentData(events, cards)
+
+    async def _add_missing_titles(
+        self, events: list[ImportEvent], cards: dict[int, ArrivedItem]
+    ) -> None:
+        """Look up titles that could be listed but are not in the arrived row.
+
+        The arrived row holds only some titles, so without this a newer import
+        could get no pictures and a guessed kind. Each title is fetched once.
+        """
+        wanted: dict[int, ImportEvent] = {}
+        since = dt_util.utcnow() - timedelta(days=self.days)
+        for event in events:  # newest first
+            if self.limit == LIMIT_DAYS and event.at < since:
+                break
+            if event.title_id not in cards:
+                wanted.setdefault(event.title_id, event)
+            # Count mode: enough titles for each media type to fill its count.
+            if self.limit == LIMIT_COUNT and len(wanted) >= 3 * self.count:
+                break
+        for title_id, event in wanted.items():
+            if title_id not in self._titles:
+                try:
+                    self._titles[title_id] = await self.client.get_title(title_id)
+                except (HolyArrsForbiddenError, HolyArrsNotFoundError):
+                    self._titles[title_id] = None
+                except HolyArrsAuthError:
+                    raise
+                except HolyArrsError as err:
+                    LOGGER.debug("Could not look up title %s: %s", title_id, err)
+                    continue  # try again next time
+            if (title := self._titles[title_id]) is not None:
+                try:
+                    cards[title_id] = ArrivedItem.from_title(title, event.at)
+                except (KeyError, TypeError):
+                    continue
+        self._titles = {tid: t for tid, t in self._titles.items() if tid in wanted}
 
     def limited(self, kinds: frozenset[str]) -> list[RecentItem]:
         """One entry per title, newest first: within the last days, or the newest count."""

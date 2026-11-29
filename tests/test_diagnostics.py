@@ -41,3 +41,4 @@ async def test_diagnostics(
     }
     assert diag["recent"]["limit"] == "days"
     assert diag["recent"]["events"] == 7
+    assert diag["update"] == {"enabled": True, "last_update_success": True, "newer": True}
