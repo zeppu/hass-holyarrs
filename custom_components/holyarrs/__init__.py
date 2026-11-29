@@ -14,6 +14,7 @@ from .api import (
     HolyArrsAuthError,
     HolyArrsClient,
     HolyArrsError,
+    HolyArrsForbiddenError,
     HolyArrsNotFoundError,
     HolyArrsResponseError,
 )
@@ -24,9 +25,10 @@ from .coordinator import (
     QueueCoordinator,
     RecentCoordinator,
     UpcomingCoordinator,
+    UpdateCoordinator,
 )
 
-PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.CALENDAR, Platform.SENSOR, Platform.UPDATE]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: HolyArrsConfigEntry) -> bool:
@@ -56,6 +58,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: HolyArrsConfigEntry) -> 
     await upcoming.async_config_entry_first_refresh()
     await recent.async_config_entry_first_refresh()
 
+    update: UpdateCoordinator | None = None
+    try:
+        await client.get_update()
+    except HolyArrsForbiddenError:
+        LOGGER.info("The API key cannot read the update state (manage_library); no update entity")
+    except HolyArrsNotFoundError:
+        LOGGER.info("This HolyArrs has no update check; no update entity")
+    else:
+        update = UpdateCoordinator(hass, entry, client)
+        await update.async_config_entry_first_refresh()
+
     entry.runtime_data = HolyArrsData(
         client=client,
         queue=queue,
@@ -63,6 +76,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HolyArrsConfigEntry) -> 
         recent=recent,
         media=media,
         version=version,
+        update=update,
     )
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

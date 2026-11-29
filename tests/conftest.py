@@ -50,6 +50,8 @@ def mock_api(
     me_status: int = 200,
     about_status: int = 200,
     events_status: int = 200,
+    update_status: int = 200,
+    update: dict[str, Any] | None = None,
     off_media: tuple[str, ...] = (),
     refused_media: tuple[str, ...] = (),
     downloads: dict[str, Any] | None = None,
@@ -69,6 +71,14 @@ def mock_api(
         status=about_status,
         json={"version": "5.15.0"} if about_status == 200 else {"error": "forbidden"},
     )
+    if update_status == 200:
+        aioclient_mock.get(
+            f"{API}/app/update",
+            json=update if update is not None else load_fixture("update.json"),
+        )
+    else:
+        aioclient_mock.get(f"{API}/app/update", status=update_status, json={"error": "forbidden"})
+    aioclient_mock.post(f"{API}/app/update/install", status=202, json={"phase": "waiting"})
     for media in off_media:
         aioclient_mock.get(
             f"{API}/calendar",

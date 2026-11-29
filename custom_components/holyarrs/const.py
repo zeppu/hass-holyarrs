@@ -27,6 +27,7 @@ DEFAULT_RECENT_DAYS: Final = 7
 DEFAULT_COUNT: Final = 10
 UPCOMING_INTERVAL: Final = timedelta(minutes=15)
 RECENT_INTERVAL: Final = timedelta(minutes=15)
+UPDATE_INTERVAL: Final = timedelta(minutes=15)
 
 # In count mode the upcoming sensors look this far ahead for their items.
 UPCOMING_COUNT_WINDOW_DAYS: Final = 60

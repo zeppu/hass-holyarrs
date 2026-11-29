@@ -1,0 +1,9 @@
+{
+  "on": true,
+  "feed": "https://api.github.com/repos/HolyArrs/HolyArrs/releases/latest",
+  "checked_at": "2026-12-01T06:00:00.000000000Z",
+  "latest": "5.16.0",
+  "newer": true,
+  "link": "https://github.com/HolyArrs/HolyArrs/releases/tag/5.16.0",
+  "version": "5.15.0"
+}

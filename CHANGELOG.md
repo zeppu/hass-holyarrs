@@ -8,6 +8,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- An update entity (`update.holyarrs_server_update`) showing the installed and
+  latest HolyArrs version and the release link, with an Install action. It reads
+  the saved state every 15 minutes and never triggers a check. Reading needs the
+  `manage_library` permission (without it the entity is not created); Install
+  needs an admin-scope key with the `users` permission.
 - Recently added shows, movies and music sensors, from HolyArrs' import events
   with names and pictures from the Home screen's arrived row. Shows look like
   upcoming ones (show, episode, episode name, added time), one entry per show
