@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from homeassistant.const import CONF_API_KEY, CONF_URL, CONF_VERIFY_SSL, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
@@ -72,16 +74,20 @@ async def _async_options_updated(hass: HomeAssistant, entry: HolyArrsConfigEntry
 async def _probe_media(client: HolyArrsClient) -> frozenset[str]:
     """Find which media types the server answers for (a part can be off)."""
     today = dt_util.utcnow().date()
+    # Ask for a two-day range: a range starting and ending today can be refused.
+    tomorrow = today + timedelta(days=1)
     found: set[str] = set()
     for media in MEDIA_TYPES:
         try:
-            await client.get_calendar(today, today, media)
+            await client.get_calendar(today, tomorrow, media)
         except HolyArrsNotFoundError:
-            LOGGER.debug("HolyArrs %s is switched off", media)
+            LOGGER.info("HolyArrs %s is switched off; skipping its entities", media)
         except HolyArrsResponseError as err:
             if err.status != 400:
                 raise
-            LOGGER.debug("HolyArrs does not know %s: %s", media, err)
+            LOGGER.warning(
+                "HolyArrs refused the %s calendar, skipping its entities: %s", media, err
+            )
         else:
             found.add(media)
     return frozenset(found)
