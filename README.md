@@ -65,6 +65,13 @@ your database.
 
 ## Install
 
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=zeppu&repository=hass-holyarrs&category=integration)
+[![Open your Home Assistant instance and start setting up HolyArrs.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=holyarrs)
+
+The first button opens this repository in HACS on your Home Assistant. Download
+it there and restart Home Assistant. Then use the second button to add the
+integration.
+
 ### HACS (custom repository)
 
 1. In HACS, open the menu ⋮ → **Custom repositories**.
