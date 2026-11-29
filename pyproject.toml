@@ -1,0 +1,25 @@
+[project]
+name = "hass-holyarrs"
+version = "0.1.0"
+description = "HolyArrs integration for Home Assistant"
+requires-python = ">=3.14"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "BLE", "SIM", "RUF"]
+ignore = ["RUF001"]  # en dashes in event titles are intended
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components"]
+combine-as-imports = true

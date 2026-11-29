@@ -1,0 +1,128 @@
+"""Queue and upcoming sensors for HolyArrs."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .api import CalendarItem
+from .const import MEDIA_MOVIES, MEDIA_MUSIC, MEDIA_SHOWS, MEDIA_TYPES, UPCOMING_KINDS
+from .coordinator import HolyArrsConfigEntry, QueueCoordinator, UpcomingCoordinator
+from .entity import HolyArrsEntity
+
+UNITS = {MEDIA_SHOWS: "episodes", MEDIA_MOVIES: "movies", MEDIA_MUSIC: "albums"}
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: HolyArrsConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Add the queue sensor and one upcoming sensor per media type the server has."""
+    data = entry.runtime_data
+    entities: list[SensorEntity] = [HolyArrsQueueSensor(data.queue, entry)]
+    entities.extend(
+        HolyArrsUpcomingSensor(data.upcoming, entry, media)
+        for media in MEDIA_TYPES
+        if media in data.media
+    )
+    async_add_entities(entities)
+
+
+class HolyArrsQueueSensor(HolyArrsEntity[QueueCoordinator], SensorEntity):
+    """Downloads waiting, downloading or importing."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "downloads"
+    _unrecorded_attributes = frozenset({"downloads"})
+
+    def __init__(self, coordinator: QueueCoordinator, entry: HolyArrsConfigEntry) -> None:
+        """Set up the queue sensor."""
+        super().__init__(coordinator, entry, "queue")
+
+    @property
+    def native_value(self) -> int:
+        """Number of downloads in the queue."""
+        return len(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Each download with its progress."""
+        return {
+            "downloads": [
+                {
+                    "name": d.get("name"),
+                    "title": d.get("title"),
+                    "kind": d.get("kind"),
+                    "covers": d.get("covers") or d.get("album"),
+                    "phase": d.get("phase"),
+                    "progress": d.get("progress"),
+                    "eta": d.get("eta"),
+                    "size": d.get("size"),
+                    "downloader": d.get("downloader"),
+                }
+                for d in self.coordinator.data
+            ]
+        }
+
+
+class HolyArrsUpcomingSensor(HolyArrsEntity[UpcomingCoordinator], SensorEntity):
+    """Episodes, movies or albums coming in the next days."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"items"})
+
+    def __init__(
+        self, coordinator: UpcomingCoordinator, entry: HolyArrsConfigEntry, media: str
+    ) -> None:
+        """Set up the sensor for one media type."""
+        super().__init__(coordinator, entry, f"upcoming_{media}")
+        self._kinds = UPCOMING_KINDS[media]
+        self._attr_native_unit_of_measurement = UNITS[media]
+
+    def _items(self) -> list[CalendarItem]:
+        return [item for item in self.coordinator.data if item.kind in self._kinds]
+
+    @property
+    def native_value(self) -> int:
+        """Number of upcoming entries."""
+        return len(self._items())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Each upcoming entry, plus the window it covers."""
+        return {
+            "days": self.coordinator.days,
+            "items": [_describe(item) for item in self._items()],
+        }
+
+
+def _describe(item: CalendarItem) -> dict[str, Any]:
+    """A short, readable form of one calendar entry."""
+    when = item.date.isoformat() if item.timed else item.day.isoformat()
+    if item.kind == "episode":
+        return {
+            "show": item.name,
+            "episode": episode_code(item),
+            "title": item.episode_name,
+            "airs": when,
+            "network": item.network,
+        }
+    if item.kind == "album":
+        return {
+            "artist": item.name,
+            "album": item.album,
+            "type": item.album_type,
+            "released": when,
+        }
+    return {"title": item.name, "year": item.year, "release": item.kind, "date": when}
+
+
+def episode_code(item: CalendarItem) -> str:
+    """SxxEyy, or what is known of it."""
+    if item.season is None or item.episode is None:
+        return ""
+    return f"S{item.season:02d}E{item.episode:02d}"

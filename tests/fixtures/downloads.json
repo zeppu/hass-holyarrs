@@ -1,0 +1,56 @@
+{
+  "downloads": [
+    {
+      "id": 1,
+      "kind": "show",
+      "title": "Orbit Station",
+      "title_id": 11,
+      "name": "Orbit.Station.S02E01.1080p.WEB",
+      "covers": "S02E01",
+      "phase": "downloading",
+      "progress": 42.5,
+      "eta": 600,
+      "speed": 1048576,
+      "size": 2147483648,
+      "downloader": "qBittorrent"
+    },
+    {
+      "id": 2,
+      "kind": "movie",
+      "title": "Glass Harbor",
+      "title_id": 22,
+      "name": "Glass.Harbor.2026.2160p.WEB",
+      "phase": "waiting_to_import",
+      "progress": 100,
+      "eta": 0,
+      "size": 8589934592,
+      "downloader": "qBittorrent"
+    },
+    {
+      "id": 3,
+      "kind": "artist",
+      "title": "The Example Band",
+      "album": "First Light",
+      "name": "The.Example.Band-First.Light-FLAC",
+      "phase": "paused",
+      "progress": 10,
+      "downloader": "SABnzbd"
+    },
+    {
+      "id": 4,
+      "kind": "movie",
+      "title": "Lantern Road",
+      "name": "Lantern.Road.2025.1080p",
+      "phase": "done",
+      "progress": 100
+    },
+    {
+      "id": 5,
+      "kind": "show",
+      "title": "Quiet Hollow",
+      "name": "Quiet.Hollow.S01E01",
+      "phase": "failed",
+      "progress": 3
+    }
+  ]
+}

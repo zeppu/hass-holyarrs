@@ -1,0 +1,148 @@
+# HolyArrs for Home Assistant
+
+A Home Assistant integration for [HolyArrs](https://docs.holyarrs.com), the
+self-hosted manager for shows, movies and music. It shows your download queue,
+what's coming up, and calendars of episodes, movie dates and album releases.
+
+It uses the HolyArrs native API (`/api/v1`) and only reads: a key with the
+**read** scope is enough.
+
+## What you get
+
+All entities sit on one device per HolyArrs server.
+
+| Entity | What it shows |
+| --- | --- |
+| `sensor.holyarrs_queue` | Downloads that are waiting, downloading, stalled, paused, waiting to import, importing or need a decision. Each one is listed in the `downloads` attribute. |
+| `sensor.holyarrs_upcoming_shows` | Episodes airing in the next *N* days (7 by default). |
+| `sensor.holyarrs_upcoming_movies` | Digital and physical release dates in the next *N* days. Cinema dates are left out. |
+| `sensor.holyarrs_upcoming_music` | Albums released in the next *N* days. |
+| `calendar.holyarrs_shows` | Episodes, at their air time when HolyArrs knows it, otherwise all day. |
+| `calendar.holyarrs_movies` | Cinema, digital and physical dates, all day. |
+| `calendar.holyarrs_music` | Album releases, all day. |
+
+When a part of HolyArrs is switched off (Music, for example), its sensor and
+calendar are not created. Turn the part on and reload the integration to get
+them.
+
+The queue updates every 60 seconds and the upcoming sensors every 15 minutes.
+The calendars ask HolyArrs for the dates you're looking at.
+
+### Example attributes
+
+`sensor.holyarrs_queue`:
+
+```yaml
+downloads:
+  - name: Orbit.Station.S02E01.1080p.WEB
+    title: Orbit Station
+    kind: show
+    covers: S02E01
+    phase: downloading
+    progress: 42.5
+    eta: 600
+    size: 2147483648
+    downloader: qBittorrent
+```
+
+`sensor.holyarrs_upcoming_shows`:
+
+```yaml
+days: 7
+items:
+  - show: Orbit Station
+    episode: S02E03
+    title: Docking
+    airs: "2026-12-02T02:00:00+00:00"
+    network: Northwind
+```
+
+Movies list `title`, `year`, `release` (`digital` or `physical`) and `date`.
+Music lists `artist`, `album`, `type` and `released`.
+
+These list attributes are not saved to the recorder, so they don't fill up
+your database.
+
+## Install
+
+### HACS (custom repository)
+
+1. In HACS, open the menu ⋮ → **Custom repositories**.
+2. Add `https://github.com/zeppu/hass-holyarrs` with the type **Integration**.
+3. Find **HolyArrs** in HACS, download it, and restart Home Assistant.
+
+### Manually
+
+Copy `custom_components/holyarrs` into your Home Assistant `config/custom_components/`
+folder and restart.
+
+## Set up
+
+1. In HolyArrs, open **My account → API keys** and make a key with the
+   **read** scope. Copy it: it is only shown once. It starts with `hak_`.
+2. In Home Assistant, go to **Settings → Devices & services → Add integration**
+   and pick **HolyArrs**.
+3. Enter the address you open HolyArrs at, with any URL base, for example
+   `http://192.168.1.10:6262` or `https://example.com/holyarrs`, and the key.
+
+The device's software version is read from HolyArrs' About page, which needs
+the *settings* permission. If the key's owner doesn't have it, the version is
+simply left blank.
+
+The age-rating limit of the key's owner applies: a Kid's key only sees the
+dates its limit allows.
+
+### Options
+
+**Settings → Devices & services → HolyArrs → Configure**:
+
+- **Queue update interval**: seconds between queue updates (10–3600, default 60).
+- **Days ahead for upcoming sensors**: the window the upcoming sensors count (1–60, default 7).
+
+## Calendar card example
+
+```yaml
+type: calendar
+initial_view: listWeek
+entities:
+  - calendar.holyarrs_shows
+  - calendar.holyarrs_movies
+  - calendar.holyarrs_music
+```
+
+An automation that tells you when the queue empties:
+
+```yaml
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.holyarrs_queue
+    below: 1
+actions:
+  - action: notify.notify
+    data:
+      message: HolyArrs has finished downloading.
+```
+
+## Troubleshooting
+
+- **"HolyArrs refused the API key"**: the key was removed, or it lacks the
+  read scope. Make a new one. If a key stops working later, Home Assistant asks
+  you for a new one.
+- **Diagnostics**: the integration's ⋮ menu → **Download diagnostics**. The
+  key and address are removed from the file.
+
+## Development
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements_test.txt
+ruff check .
+pytest
+```
+
+`docs/openapi.json` is the HolyArrs API description the client was written
+against (HolyArrs 5.15).
+
+## License
+
+MIT
