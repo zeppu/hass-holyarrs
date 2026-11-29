@@ -4,7 +4,10 @@
       "queue": { "default": "mdi:download" },
       "upcoming_shows": { "default": "mdi:television-classic" },
       "upcoming_movies": { "default": "mdi:filmstrip" },
-      "upcoming_music": { "default": "mdi:album" }
+      "upcoming_music": { "default": "mdi:album" },
+      "recent_shows": { "default": "mdi:television-play" },
+      "recent_movies": { "default": "mdi:movie-check" },
+      "recent_music": { "default": "mdi:music-box-multiple" }
     },
     "calendar": {
       "shows": { "default": "mdi:television-classic" },

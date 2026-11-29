@@ -17,15 +17,25 @@ All entities sit on one device per HolyArrs server.
 | `sensor.holyarrs_upcoming_shows` | Episodes airing in the next *N* days (7 by default). |
 | `sensor.holyarrs_upcoming_movies` | Digital and physical release dates in the next *N* days. Cinema dates are left out. |
 | `sensor.holyarrs_upcoming_music` | Albums released in the next *N* days. |
+| `sensor.holyarrs_recently_added_shows` | Shows with a new episode file in the last *N* days (7 by default), newest first, one per show with the new season. |
+| `sensor.holyarrs_recently_added_movies` | Movies added in the last *N* days. |
+| `sensor.holyarrs_recently_added_music` | Artists with a new album in the last *N* days. |
 | `calendar.holyarrs_shows` | Episodes, at their air time when HolyArrs knows it, otherwise all day. |
 | `calendar.holyarrs_movies` | Cinema, digital and physical dates, all day. |
 | `calendar.holyarrs_music` | Album releases, all day. |
 
-When a part of HolyArrs is switched off (Music, for example), its sensor and
+Both the upcoming and the recently added sensors can instead show a fixed
+number of items (see [Options](#options)).
+
+Recently added comes from the arrived row of HolyArrs' Home screen, which
+keeps the last 14 days. It needs no extra permission.
+
+When a part of HolyArrs is switched off (Music, for example), its sensors and
 calendar are not created. Turn the part on and reload the integration to get
 them.
 
-The queue updates every 60 seconds and the upcoming sensors every 15 minutes.
+The queue updates every 60 seconds, and the upcoming and recently added sensors
+every 15 minutes.
 The calendars ask HolyArrs for the dates you're looking at.
 
 ### Example attributes
@@ -101,14 +111,20 @@ dates its limit allows.
 
 ### Options
 
-**Settings → Devices & services → HolyArrs → Configure**:
+**Settings → Devices & services → HolyArrs → Configure** opens a menu with three pages:
 
-- **Queue update interval**: seconds between queue updates (10–3600, default 60).
-- **Days ahead for upcoming sensors**: the window the upcoming sensors count (1–60, default 7).
+- **Queue**: seconds between queue updates (10–3600, default 60).
+- **Upcoming**: limit the upcoming sensors by **days** ahead (1–60, default 7) or
+  by **number of items** (1–100, default 10: the next items within 60 days).
+- **Recently added**: limit the recently added sensors by **days** back (1–14,
+  default 7) or by **number of titles** (1–100, default 10: the newest within the
+  14 days HolyArrs keeps).
+
+Each page's setting applies to all three media types.
 
 ## Upcoming Media Card
 
-Each upcoming sensor also has a `data` attribute in the format of the
+Each upcoming and recently added sensor also has a `data` attribute in the format of the
 [Upcoming Media Card](https://github.com/custom-cards/upcoming-media-card), so
 the card can show it directly, the way it shows
 [Sonarr Upcoming Media](https://github.com/custom-components/sensor.sonarr_upcoming_media).
@@ -126,6 +142,22 @@ What each card shows by default:
 - **Shows**: the show's name, the episode number (`S02E03`) and the episode name.
 - **Movies**: the movie's title.
 - **Music**: the artist and the album.
+
+For recently added titles HolyArrs gives one card per title, without episodes:
+
+- **Shows**: the show's name and the new season (`Season 3`).
+- **Movies**: the movie's title.
+- **Music**: the artist.
+
+Recently added entries always carry the corner flag, since they are in your
+library.
+
+```yaml
+type: custom:upcoming-media-card
+entity: sensor.holyarrs_recently_added_shows
+title: Recently added
+image_style: fanart
+```
 
 You can change the lines with the card's own `title_text` and `line1_text` to
 `line4_text` options. `$studio` holds the network and `$runtime` the runtime.

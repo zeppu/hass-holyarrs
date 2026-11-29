@@ -36,10 +36,52 @@
   "options": {
     "step": {
       "init": {
-        "data": {
-          "queue_interval": "Queue update interval",
-          "upcoming_days": "Days ahead for upcoming sensors"
+        "title": "HolyArrs options",
+        "menu_options": {
+          "queue": "Queue",
+          "upcoming": "Upcoming",
+          "recent": "Recently added"
         }
+      },
+      "queue": {
+        "title": "Queue",
+        "data": {
+          "queue_interval": "Update interval"
+        }
+      },
+      "upcoming": {
+        "title": "Upcoming",
+        "description": "How many items the upcoming sensors and their Upcoming Media Card data show.",
+        "data": {
+          "upcoming_limit": "Limit by",
+          "upcoming_days": "Days ahead",
+          "upcoming_count": "Number of items"
+        },
+        "data_description": {
+          "upcoming_days": "Used when limiting by days.",
+          "upcoming_count": "Used when limiting by number. The next items within 60 days are shown."
+        }
+      },
+      "recent": {
+        "title": "Recently added",
+        "description": "How many titles the recently added sensors and their Upcoming Media Card data show. HolyArrs keeps the last 14 days.",
+        "data": {
+          "recent_limit": "Limit by",
+          "recent_days": "Days back",
+          "recent_count": "Number of titles"
+        },
+        "data_description": {
+          "recent_days": "Used when limiting by days.",
+          "recent_count": "Used when limiting by number."
+        }
+      }
+    }
+  },
+  "selector": {
+    "limit": {
+      "options": {
+        "days": "Days",
+        "count": "Number of items"
       }
     }
   },
@@ -48,7 +90,10 @@
       "queue": { "name": "Queue" },
       "upcoming_shows": { "name": "Upcoming shows" },
       "upcoming_movies": { "name": "Upcoming movies" },
-      "upcoming_music": { "name": "Upcoming music" }
+      "upcoming_music": { "name": "Upcoming music" },
+      "recent_shows": { "name": "Recently added shows" },
+      "recent_movies": { "name": "Recently added movies" },
+      "recent_music": { "name": "Recently added music" }
     },
     "calendar": {
       "shows": { "name": "Shows" },

@@ -1,0 +1,77 @@
+{
+  "rows": ["arrived", "soon"],
+  "owner": true,
+  "kid": false,
+  "arrived": [
+    {
+      "key": "a22",
+      "kind": "movie",
+      "title_id": 22,
+      "name": "Glass Harbor",
+      "year": 2026,
+      "line": "New movie",
+      "href": "/library/22",
+      "backdrop": "https://image.tmdb.org/t/p/w1280/glass.jpg",
+      "poster": "/api/v1/artwork/0123456789abcdef.jpg",
+      "at": "2026-11-30T09:02:03.766978461Z"
+    },
+    {
+      "key": "a30",
+      "kind": "artist",
+      "title_id": 30,
+      "name": "The Example Band",
+      "line": "New album",
+      "href": "/library/30",
+      "at": "2026-11-29T10:00:00Z"
+    },
+    {
+      "key": "a11",
+      "kind": "show",
+      "title_id": 11,
+      "name": "Orbit Station",
+      "year": 2024,
+      "line": "New show",
+      "href": "/library/11?season=2",
+      "backdrop": "https://image.tmdb.org/t/p/w1280/orbit.jpg",
+      "poster": "https://image.tmdb.org/t/p/w500/orbit-poster.jpg",
+      "season": 2,
+      "at": "2026-11-30T08:00:00.123Z"
+    },
+    {
+      "key": "a12",
+      "kind": "show",
+      "title_id": 12,
+      "name": "Quiet Hollow",
+      "year": 2026,
+      "line": "New show",
+      "href": "/library/12?season=1",
+      "season": 1,
+      "at": "2026-11-27T10:00:00Z"
+    },
+    {
+      "key": "a23",
+      "kind": "movie",
+      "title_id": 23,
+      "name": "Lantern Road",
+      "year": 2025,
+      "line": "New movie",
+      "href": "/library/23",
+      "at": "2026-11-20T10:00:00Z"
+    },
+    {
+      "key": "a13",
+      "kind": "show",
+      "title_id": 13,
+      "name": "Far Away",
+      "line": "New show",
+      "href": "/library/13?season=3",
+      "season": 3,
+      "at": "2026-11-19T10:00:00Z"
+    },
+    {
+      "key": "a99",
+      "kind": "movie",
+      "name": "No Time"
+    }
+  ]
+}

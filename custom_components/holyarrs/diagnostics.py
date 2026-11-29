@@ -38,4 +38,9 @@ async def async_get_config_entry_diagnostics(
             "days": data.upcoming.days,
             "kinds": dict(Counter(item.kind for item in data.upcoming.data or [])),
         },
+        "recent": {
+            "last_update_success": data.recent.last_update_success,
+            "limit": data.recent.limit,
+            "kinds": dict(Counter(item.kind for item in data.recent.data or [])),
+        },
     }

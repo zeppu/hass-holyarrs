@@ -22,6 +22,7 @@ from .coordinator import (
     HolyArrsConfigEntry,
     HolyArrsData,
     QueueCoordinator,
+    RecentCoordinator,
     UpcomingCoordinator,
 )
 
@@ -50,11 +51,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: HolyArrsConfigEntry) -> 
 
     queue = QueueCoordinator(hass, entry, client)
     upcoming = UpcomingCoordinator(hass, entry, client)
+    recent = RecentCoordinator(hass, entry, client)
     await queue.async_config_entry_first_refresh()
     await upcoming.async_config_entry_first_refresh()
+    await recent.async_config_entry_first_refresh()
 
     entry.runtime_data = HolyArrsData(
-        client=client, queue=queue, upcoming=upcoming, media=media, version=version
+        client=client,
+        queue=queue,
+        upcoming=upcoming,
+        recent=recent,
+        media=media,
+        version=version,
     )
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

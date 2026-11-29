@@ -12,15 +12,26 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import CalendarItem, HolyArrsAuthError, HolyArrsClient, HolyArrsError
+from .api import ArrivedItem, CalendarItem, HolyArrsAuthError, HolyArrsClient, HolyArrsError
 from .const import (
     ACTIVE_PHASES,
     CONF_QUEUE_INTERVAL,
+    CONF_RECENT_COUNT,
+    CONF_RECENT_DAYS,
+    CONF_RECENT_LIMIT,
+    CONF_UPCOMING_COUNT,
     CONF_UPCOMING_DAYS,
+    CONF_UPCOMING_LIMIT,
+    DEFAULT_COUNT,
     DEFAULT_QUEUE_INTERVAL,
+    DEFAULT_RECENT_DAYS,
     DEFAULT_UPCOMING_DAYS,
     DOWNLOADS_LIMIT,
+    LIMIT_COUNT,
+    LIMIT_DAYS,
     LOGGER,
+    RECENT_INTERVAL,
+    UPCOMING_COUNT_WINDOW_DAYS,
     UPCOMING_INTERVAL,
 )
 
@@ -32,6 +43,7 @@ class HolyArrsData:
     client: HolyArrsClient
     queue: QueueCoordinator
     upcoming: UpcomingCoordinator
+    recent: RecentCoordinator
     media: frozenset[str]
     version: str | None
 
@@ -90,14 +102,22 @@ class QueueCoordinator(HolyArrsCoordinator[list[dict[str, Any]]]):
 
 
 class UpcomingCoordinator(HolyArrsCoordinator[list[CalendarItem]]):
-    """Calendar dates from today (UTC) for the configured number of days."""
+    """Calendar dates from today (UTC), cut by days ahead or by count."""
 
     def __init__(
         self, hass: HomeAssistant, entry: HolyArrsConfigEntry, client: HolyArrsClient
     ) -> None:
         """Poll every 15 minutes."""
         super().__init__(hass, entry, client, "upcoming", UPCOMING_INTERVAL)
-        self.days: int = entry.options.get(CONF_UPCOMING_DAYS, DEFAULT_UPCOMING_DAYS)
+        options = entry.options
+        self.limit: str = options.get(CONF_UPCOMING_LIMIT, LIMIT_DAYS)
+        self.count: int = options.get(CONF_UPCOMING_COUNT, DEFAULT_COUNT)
+        # In count mode, look far enough ahead to find the items.
+        self.days: int = (
+            options.get(CONF_UPCOMING_DAYS, DEFAULT_UPCOMING_DAYS)
+            if self.limit == LIMIT_DAYS
+            else UPCOMING_COUNT_WINDOW_DAYS
+        )
 
     async def _fetch(self) -> list[CalendarItem]:
         today = dt_util.utcnow().date()
@@ -108,3 +128,33 @@ class UpcomingCoordinator(HolyArrsCoordinator[list[CalendarItem]]):
             (item for item in items if today <= item.day < end),
             key=lambda item: item.date,
         )
+
+    def limited(self, kinds: frozenset[str]) -> list[CalendarItem]:
+        """The items of these kinds, cut to the configured count in count mode."""
+        items = [item for item in self.data if item.kind in kinds]
+        return items[: self.count] if self.limit == LIMIT_COUNT else items
+
+
+class RecentCoordinator(HolyArrsCoordinator[list[ArrivedItem]]):
+    """Titles with a new file, newest first, from the Home screen's arrived row."""
+
+    def __init__(
+        self, hass: HomeAssistant, entry: HolyArrsConfigEntry, client: HolyArrsClient
+    ) -> None:
+        """Poll every 15 minutes."""
+        super().__init__(hass, entry, client, "recently added", RECENT_INTERVAL)
+        options = entry.options
+        self.limit: str = options.get(CONF_RECENT_LIMIT, LIMIT_DAYS)
+        self.days: int = options.get(CONF_RECENT_DAYS, DEFAULT_RECENT_DAYS)
+        self.count: int = options.get(CONF_RECENT_COUNT, DEFAULT_COUNT)
+
+    async def _fetch(self) -> list[ArrivedItem]:
+        return await self.client.get_arrived()
+
+    def limited(self, kinds: frozenset[str]) -> list[ArrivedItem]:
+        """The items of these kinds within the last days, or the newest count."""
+        items = [item for item in self.data if item.kind in kinds]
+        if self.limit == LIMIT_COUNT:
+            return items[: self.count]
+        since = dt_util.utcnow() - timedelta(days=self.days)
+        return [item for item in items if item.at >= since]

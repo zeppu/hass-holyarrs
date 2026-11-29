@@ -1,4 +1,4 @@
-"""Queue and upcoming sensors for HolyArrs."""
+"""Queue, upcoming and recently added sensors for HolyArrs."""
 
 from __future__ import annotations
 
@@ -9,12 +9,25 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import CalendarItem
-from .const import MEDIA_MOVIES, MEDIA_MUSIC, MEDIA_SHOWS, MEDIA_TYPES, UPCOMING_KINDS
-from .coordinator import HolyArrsConfigEntry, QueueCoordinator, UpcomingCoordinator
+from .const import (
+    ARRIVED_KINDS,
+    MEDIA_MOVIES,
+    MEDIA_MUSIC,
+    MEDIA_SHOWS,
+    MEDIA_TYPES,
+    UPCOMING_KINDS,
+)
+from .coordinator import (
+    HolyArrsConfigEntry,
+    QueueCoordinator,
+    RecentCoordinator,
+    UpcomingCoordinator,
+)
 from .entity import HolyArrsEntity
-from .upcoming_media import card_data
+from .upcoming_media import card_data, recent_card_data
 
 UNITS = {MEDIA_SHOWS: "episodes", MEDIA_MOVIES: "movies", MEDIA_MUSIC: "albums"}
+RECENT_UNITS = {MEDIA_SHOWS: "shows", MEDIA_MOVIES: "movies", MEDIA_MUSIC: "artists"}
 
 
 async def async_setup_entry(
@@ -22,14 +35,13 @@ async def async_setup_entry(
     entry: HolyArrsConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Add the queue sensor and one upcoming sensor per media type the server has."""
+    """Add the queue sensor, and upcoming and recently added sensors per media type."""
     data = entry.runtime_data
     entities: list[SensorEntity] = [HolyArrsQueueSensor(data.queue, entry)]
-    entities.extend(
-        HolyArrsUpcomingSensor(data.upcoming, entry, media)
-        for media in MEDIA_TYPES
-        if media in data.media
-    )
+    for media in MEDIA_TYPES:
+        if media in data.media:
+            entities.append(HolyArrsUpcomingSensor(data.upcoming, entry, media))
+            entities.append(HolyArrsRecentSensor(data.recent, entry, media))
     async_add_entities(entities)
 
 
@@ -86,7 +98,7 @@ class HolyArrsUpcomingSensor(HolyArrsEntity[UpcomingCoordinator], SensorEntity):
         self._attr_native_unit_of_measurement = UNITS[media]
 
     def _items(self) -> list[CalendarItem]:
-        return [item for item in self.coordinator.data if item.kind in self._kinds]
+        return self.coordinator.limited(self._kinds)
 
     @property
     def native_value(self) -> int:
@@ -101,6 +113,44 @@ class HolyArrsUpcomingSensor(HolyArrsEntity[UpcomingCoordinator], SensorEntity):
             "days": self.coordinator.days,
             "items": [_describe(item) for item in items],
             "data": card_data(self._media, items),
+        }
+
+
+class HolyArrsRecentSensor(HolyArrsEntity[RecentCoordinator], SensorEntity):
+    """Shows, movies or artists with a new file, newest first."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"items", "data"})
+
+    def __init__(
+        self, coordinator: RecentCoordinator, entry: HolyArrsConfigEntry, media: str
+    ) -> None:
+        """Set up the sensor for one media type."""
+        super().__init__(coordinator, entry, f"recent_{media}")
+        self._media = media
+        self._kinds = ARRIVED_KINDS[media]
+        self._attr_native_unit_of_measurement = RECENT_UNITS[media]
+
+    @property
+    def native_value(self) -> int:
+        """Number of recently added titles."""
+        return len(self.coordinator.limited(self._kinds))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Each recently added title, and Upcoming Media Card data."""
+        items = self.coordinator.limited(self._kinds)
+        return {
+            "items": [
+                {
+                    "title": item.name,
+                    "year": item.year,
+                    "season": item.season,
+                    "added": item.at.isoformat(),
+                }
+                for item in items
+            ],
+            "data": recent_card_data(self._media, items),
         }
 
 

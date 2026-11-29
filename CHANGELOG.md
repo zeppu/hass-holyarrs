@@ -8,6 +8,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Recently added shows, movies and music sensors, from HolyArrs' Home screen
+  (last 14 days, one entry per title), with Upcoming Media Card data.
+- Options are now a menu with Queue, Upcoming and Recently added pages. The
+  upcoming and recently added sensors can be limited by days or by number of items.
+
 - Every push to a pull request publishes a pre-release that HACS can install, so
   changes can be tried in Home Assistant before merging. They are removed when
   the pull request closes.

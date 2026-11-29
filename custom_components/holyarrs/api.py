@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+import re
 from typing import Any
 
 import aiohttp
@@ -113,11 +114,44 @@ class CalendarItem:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class ArrivedItem:
+    """One card of the Home screen's `arrived` row: a title with a new file.
+
+    HolyArrs keeps the last 14 days here, one card per movie, show or artist.
+    """
+
+    kind: str
+    title_id: int | None
+    name: str
+    year: int | None
+    season: int | None
+    at: datetime
+    poster: str | None
+    backdrop: str | None
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> ArrivedItem:
+        """Build an item from its JSON."""
+        return cls(
+            kind=data.get("kind", ""),
+            title_id=data.get("title_id"),
+            name=data.get("name", ""),
+            year=data.get("year"),
+            season=data.get("season"),
+            at=_parse_datetime(data["at"]),
+            poster=data.get("poster") or None,
+            backdrop=data.get("backdrop") or None,
+        )
+
+
 def _parse_datetime(value: str) -> datetime:
     """Parse an RFC 3339 date-time (or a bare date) as UTC-aware."""
     if len(value) == 10:
         return datetime.combine(date.fromisoformat(value), datetime.min.time(), UTC)
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    # Python reads at most 6 fraction digits; HolyArrs sends up to 9.
+    value = re.sub(r"(\.\d{6})\d+", r"\1", value.replace("Z", "+00:00"))
+    parsed = datetime.fromisoformat(value)
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=UTC)
     return parsed.astimezone(UTC)
@@ -190,6 +224,17 @@ class HolyArrsClient:
             except (KeyError, TypeError, ValueError):
                 continue  # skip an entry without a readable date
         return items
+
+    async def get_arrived(self) -> list[ArrivedItem]:
+        """Titles with a new file in the last 14 days, newest first (Home's arrived row)."""
+        data = await self._get("/home")
+        items: list[ArrivedItem] = []
+        for entry in data.get("arrived") or []:
+            try:
+                items.append(ArrivedItem.from_json(entry))
+            except (KeyError, TypeError, ValueError):
+                continue  # skip a card without a readable time
+        return sorted(items, key=lambda item: item.at, reverse=True)
 
 
 async def _error_message(resp: aiohttp.ClientResponse) -> str:

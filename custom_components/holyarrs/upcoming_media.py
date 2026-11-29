@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .api import CalendarItem
+from .api import ArrivedItem, CalendarItem
 from .const import MEDIA_MOVIES, MEDIA_MUSIC, MEDIA_SHOWS
 
 EMPTY = "$empty"
@@ -92,3 +92,33 @@ def _public(url: str | None) -> str:
     if url and url.startswith(("https://", "http://")):
         return url
     return ""
+
+
+# Recently added cards hold one title each; for a show, the season that is new.
+RECENT_DEFAULTS: dict[str, dict[str, str]] = {
+    MEDIA_SHOWS: {**DEFAULTS[MEDIA_SHOWS], "line2_default": EMPTY},
+    MEDIA_MOVIES: DEFAULTS[MEDIA_MOVIES],
+    MEDIA_MUSIC: {**DEFAULTS[MEDIA_MUSIC], "line1_default": EMPTY},
+}
+
+
+def recent_card_data(media: str, items: list[ArrivedItem]) -> list[dict[str, Any]]:
+    """The card's `data` list for recently added titles of one media type."""
+    return [RECENT_DEFAULTS[media], *(_recent_item(item) for item in items)]
+
+
+def _recent_item(item: ArrivedItem) -> dict[str, Any]:
+    return {
+        "airdate": item.at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "title": item.name,
+        "episode": "",
+        "number": f"Season {item.season}" if item.season else "",
+        "release": "",
+        "runtime": "",
+        "studio": "",
+        "genres": "",
+        "rating": "",
+        "flag": True,
+        "poster": _public(item.poster),
+        "fanart": _public(item.backdrop),
+    }

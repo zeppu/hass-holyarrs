@@ -93,6 +93,7 @@ def mock_api(
         f"{API}/downloads/view",
         json=downloads if downloads is not None else load_fixture("downloads.json"),
     )
+    aioclient_mock.get(f"{API}/home", json=load_fixture("home.json"))
 
 
 async def setup_integration(hass: HomeAssistant, entry: MockConfigEntry) -> None:
