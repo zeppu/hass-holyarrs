@@ -51,14 +51,18 @@ This needs Home Assistant 2026.11 or later, an admin account and a GitHub
 connection (the Marketplace asks you to sign in to GitHub the first time you add
 a custom repository).
 
-1. Go to **Settings** → **Marketplace** and select **Add from link**.
-2. Enter `https://github.com/zeppu/hass-holyarrs` under **GitHub link**, then
-   select **Add**. If it asks for a **Type**, choose **Integration** and select
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=zeppu&repository=hass-holyarrs&category=integration)
+
+1. Select the button above. It opens this repository in the Marketplace on your
+   Home Assistant and offers to add it. Or do it by hand: go to **Settings** →
+   **Marketplace**, select **Add from link**, enter
+   `https://github.com/zeppu/hass-holyarrs` under **GitHub link** and select
+   **Add**. If it asks for a **Type**, choose **Integration** and select
    **Add** again.
-3. Open **HolyArrs** in the list and select **Install**, then **Install** again
+2. Open **HolyArrs** in the list and select **Install**, then **Install** again
    in the dialog. The first time, you also need to select **I understand the
    risks and agree**.
-4. Restart Home Assistant if a repair under **Settings** → **System** →
+3. Restart Home Assistant if a repair under **Settings** → **System** →
    **Repairs** asks for it, then continue with [Set up](#set-up).
 
 On Home Assistant older than 2026.11, use [HACS](https://hacs.xyz) instead: add
