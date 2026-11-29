@@ -6,16 +6,10 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-
-- Upcoming sensors and calendars were missing on some servers: the setup check asked
-  for a calendar range starting and ending on the same day, and a refused (400) answer
-  was taken to mean the media type was off. It now asks for a two-day range and logs a
-  warning when a media type is refused.
+## [0.1.0] - 2026-11-29
 
 ### Added
 
-- README buttons to open the repository in HACS and to start setting up the integration.
 - First version of the HolyArrs integration, reading the native `/api/v1` API.
 - UI setup with URL, API key and SSL verification; reauth when a key is refused.
 - Options for the queue update interval and the days ahead for upcoming sensors.
@@ -24,4 +18,15 @@ All notable changes to this project are recorded here. The format follows
 - Shows, movies and music calendars.
 - Only the media types the server answers for get entities.
 - Diagnostics with the API key and address redacted.
+- README buttons to open the repository in HACS and to start setting up the integration.
 - Tests, hassfest and HACS validation in GitHub Actions.
+
+### Fixed
+
+- Upcoming sensors and calendars were missing on some servers: the setup check asked
+  for a calendar range starting and ending on the same day, and a refused (400) answer
+  was taken to mean the media type was off. It now asks for a two-day range and logs a
+  warning when a media type is refused.
+
+[Unreleased]: https://github.com/zeppu/hass-holyarrs/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/zeppu/hass-holyarrs/releases/tag/v0.1.0
