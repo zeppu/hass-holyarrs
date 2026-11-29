@@ -8,6 +8,9 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- A HolyArrs icon, shipped in the integration's `brand/` folder (Home Assistant
+  2026.3 and later) so it shows in Home Assistant without the brands repository.
+  The source SVG is in `assets/icon.svg`.
 - Recently added shows, movies and music sensors, from HolyArrs' import events
   with names and pictures from the Home screen's arrived row. Shows look like
   upcoming ones (show, episode, episode name, added time), one entry per show
